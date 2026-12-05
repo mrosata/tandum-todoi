@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { quickParse } from './quickParse';
+import { localScore } from './priority';
+import { schedule, subtract, type WorkSettings } from './scheduler';
+import { buildPrompt, extractJson } from '../../amplify/functions/ai/prompts';
+
+// Saturday 2026-12-05, 10:07 local
+const NOW = new Date(2026, 11, 5, 10, 7);
+
+describe('quickParse', () => {
+  it('pulls priority, date and duration', () => {
+    expect(quickParse('Call plumber tomorrow p1 30m', NOW)).toEqual({
+      title: 'Call plumber',
+      due: '2026-12-06',
+      priority: 1,
+      durationMin: 30,
+    });
+  });
+  it('handles weekdays and hours', () => {
+    const r = quickParse('Renew registration by friday 1.5h', NOW);
+    expect(r).toMatchObject({ title: 'Renew registration', due: '2026-12-11', durationMin: 90 });
+  });
+  it('handles a same-weekday as next week', () => {
+    expect(quickParse('groceries sat', NOW).due).toBe('2026-12-12');
+  });
+  it('leaves plain text alone', () => {
+    expect(quickParse('Wedding gift for Sam', NOW)).toEqual({ title: 'Wedding gift for Sam' });
+  });
+});
+
+describe('localScore', () => {
+  it('ranks overdue p1 above undated p4', () => {
+    expect(localScore({ priority: 1, due: '2026-12-01' }, NOW)).toBeGreaterThan(
+      localScore({ priority: 4 }, NOW),
+    );
+  });
+});
+
+const WORK: WorkSettings = {
+  startHour: 9,
+  endHour: 17,
+  workDays: [1, 2, 3, 4, 5],
+  horizonDays: 7,
+  defaultDurationMin: 30,
+  bufferMin: 0,
+};
+
+describe('scheduler', () => {
+  it('subtracts busy time', () => {
+    expect(subtract([{ start: 0, end: 100 * 60_000 }], [{ start: 30 * 60_000, end: 60 * 60_000 }])).toEqual([
+      { start: 0, end: 30 * 60_000 },
+      { start: 60 * 60_000, end: 100 * 60_000 },
+    ]);
+  });
+
+  it('skips weekends, avoids busy blocks, and orders by score', () => {
+    const mon9 = new Date(2026, 11, 7, 9, 0).getTime();
+    const busy = [{ start: mon9, end: mon9 + 60 * 60_000 }]; // Mon 9-10 busy
+    const r = schedule(
+      [
+        { id: 'a', title: 'low', score: 10, durationMin: 30 },
+        { id: 'b', title: 'high', score: 90, durationMin: 60 },
+      ],
+      busy,
+      WORK,
+      NOW,
+    );
+    expect(r.unplaced).toEqual([]);
+    const b = r.proposals.find((p) => p.taskId === 'b')!;
+    const a = r.proposals.find((p) => p.taskId === 'a')!;
+    expect(new Date(b.start)).toEqual(new Date(2026, 11, 7, 10, 0));
+    expect(new Date(a.start)).toEqual(new Date(2026, 11, 7, 11, 0));
+  });
+
+  it('flags tasks that cannot fit before their due date', () => {
+    const r = schedule([{ id: 'x', title: 'due today', score: 50, due: '2026-12-05' }], [], WORK, NOW);
+    expect(r.proposals[0].late).toBe(true);
+  });
+});
+
+describe('ai prompts', () => {
+  it('builds a parse prompt with the date', () => {
+    const p = buildPrompt('parse', JSON.stringify({ text: 'buy milk', today: '2026-12-05', weekday: 'Saturday' }));
+    expect(p.system).toContain('2026-12-05');
+    expect(p.smart).toBe(false);
+  });
+  it('rejects unknown modes', () => {
+    expect(() => buildPrompt('hack', '{}')).toThrow();
+  });
+  it('extracts JSON wrapped in fences and prose', () => {
+    expect(extractJson('Sure!\n```json\n{"tasks":[{"title":"x"}]}\n```')).toEqual({ tasks: [{ title: 'x' }] });
+  });
+});

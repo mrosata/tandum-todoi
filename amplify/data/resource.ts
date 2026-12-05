@@ -1,0 +1,68 @@
+import { a, defineData, type ClientSchema } from '@aws-amplify/backend';
+import { aiFn } from '../functions/ai/resource';
+import { joinSpace } from '../functions/join-space/resource';
+
+/**
+ * Sharing model: a Space (e.g. "Home") has a list of members. Every Task carries a copy of
+ * its space's member list, so anyone in the space can read and edit it. Owner strings use
+ * Amplify's default identity format: "<sub>::<username>".
+ */
+const schema = a
+  .schema({
+    Space: a
+      .model({
+        name: a.string().required(),
+        inviteCode: a.string(),
+        members: a.string().array(),
+        memberEmails: a.string().array(),
+      })
+      .secondaryIndexes((index) => [index('inviteCode')])
+      .authorization((allow) => [allow.ownersDefinedIn('members')]),
+
+    Task: a
+      .model({
+        spaceId: a.id().required(),
+        parentId: a.id(),
+        title: a.string().required(),
+        notes: a.string(),
+        done: a.boolean(),
+        doneAt: a.datetime(),
+        priority: a.integer(), // 1 = highest ... 4 = none
+        due: a.date(),
+        durationMin: a.integer(),
+        assignee: a.string(), // member email, or empty for anyone
+        scheduledStart: a.datetime(),
+        scheduledEnd: a.datetime(),
+        calendarEventId: a.string(),
+        aiScore: a.float(),
+        aiReason: a.string(),
+        members: a.string().array(),
+      })
+      .secondaryIndexes((index) => [index('spaceId')])
+      .authorization((allow) => [allow.ownersDefinedIn('members')]),
+
+    joinSpace: a
+      .mutation()
+      .arguments({ code: a.string().required(), email: a.string() })
+      .returns(a.string())
+      .authorization((allow) => [allow.authenticated()])
+      .handler(a.handler.function(joinSpace)),
+
+    /** mode: parse | breakdown | prioritize | ask. input: JSON string. Returns JSON string. */
+    ai: a
+      .query()
+      .arguments({ mode: a.string().required(), input: a.string().required() })
+      .returns(a.string())
+      .authorization((allow) => [allow.authenticated()])
+      .handler(a.handler.function(aiFn)),
+  })
+  .authorization((allow) => [allow.resource(joinSpace)]);
+
+export type Schema = ClientSchema<typeof schema>;
+
+export const data = defineData({
+  schema,
+  authorizationModes: {
+    defaultAuthorizationMode: 'userPool',
+  },
+});

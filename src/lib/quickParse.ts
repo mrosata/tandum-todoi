@@ -1,0 +1,61 @@
+import { addDays, isoDate, weekdayIndex } from './dates';
+
+export interface QuickTask {
+  title: string;
+  due?: string;
+  priority?: number;
+  durationMin?: number;
+}
+
+/**
+ * Free, local (no AI) quick-add parsing. Recognizes:
+ *   p1..p4 or !1..!4  -> priority
+ *   today / tomorrow / tmrw / mon..sun / next friday / YYYY-MM-DD -> due
+ *   30m / 1h / 1.5h / 90min -> duration
+ */
+export function quickParse(input: string, now = new Date()): QuickTask {
+  let text = ` ${input.trim()} `;
+  const out: QuickTask = { title: '' };
+
+  text = text.replace(/\s[p!]([1-4])(?=\s)/i, (_, p) => {
+    out.priority = Number(p);
+    return ' ';
+  });
+
+  text = text.replace(/\s(\d+(?:\.\d+)?)\s?(m|min|mins|h|hr|hrs)(?=\s)/i, (_, n, unit) => {
+    const v = parseFloat(n);
+    out.durationMin = Math.round(unit.toLowerCase().startsWith('h') ? v * 60 : v);
+    return ' ';
+  });
+
+  text = text.replace(/\s(\d{4}-\d{2}-\d{2})(?=\s)/, (_, d) => {
+    out.due = d;
+    return ' ';
+  });
+
+  if (!out.due) {
+    text = text.replace(/\s(today|tonight|tomorrow|tmrw|tmr)(?=\s)/i, (_, w: string) => {
+      const lower = w.toLowerCase();
+      out.due = isoDate(lower === 'today' || lower === 'tonight' ? now : addDays(now, 1));
+      return ' ';
+    });
+  }
+
+  if (!out.due) {
+    text = text.replace(
+      /\s(?:(?:on|by)\s)?(next\s)?(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|nesday|sday|urday)?(?=\s)/i,
+      (match, next: string | undefined, day: string) => {
+        const idx = weekdayIndex(day.slice(0, 3));
+        if (idx < 0) return match;
+        let delta = (idx - now.getDay() + 7) % 7;
+        if (delta === 0) delta = 7;
+        if (next) delta += delta < 7 ? 7 : 0;
+        out.due = isoDate(addDays(now, delta));
+        return ' ';
+      },
+    );
+  }
+
+  out.title = text.replace(/\s+/g, ' ').trim();
+  return out;
+}

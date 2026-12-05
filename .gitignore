@@ -1,0 +1,10 @@
+node_modules
+dist
+dev-dist
+.amplify
+amplify_outputs*
+amplifyconfiguration*
+.env*
+!.env.example
+.DS_Store
+*.log

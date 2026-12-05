@@ -1,0 +1,96 @@
+/** Prompt building and output parsing for the AI function. No AWS imports, so it can be unit-tested. */
+
+export type AiMode = 'parse' | 'breakdown' | 'prioritize' | 'ask';
+
+export interface PromptSpec {
+  system: string;
+  user: string;
+  smart: boolean; // use the slightly larger model
+  maxTokens: number;
+}
+
+const MAX_INPUT_CHARS = 12_000;
+
+const JSON_ONLY = 'Reply with a single JSON object and nothing else. No markdown fences.';
+
+export function buildPrompt(mode: string, rawInput: string): PromptSpec {
+  if (rawInput.length > MAX_INPUT_CHARS) throw new Error('Input too long');
+  let input: Record<string, unknown>;
+  try {
+    input = JSON.parse(rawInput);
+  } catch {
+    throw new Error('Input must be JSON');
+  }
+  const today = String(input.today ?? '');
+  const weekday = String(input.weekday ?? '');
+  const members = Array.isArray(input.members) ? input.members.join(', ') : '';
+
+  switch (mode) {
+    case 'parse':
+      return {
+        smart: false,
+        maxTokens: 1200,
+        system: [
+          'You turn messy notes or dictated speech into a clean to-do list.',
+          `Today is ${weekday} ${today}. Resolve relative dates ("tomorrow", "next Friday") to YYYY-MM-DD.`,
+          members ? `Household members (emails): ${members}. Set "assignee" only if the text clearly names one of them.` : '',
+          'Split separate actions into separate tasks. Keep titles short and start with a verb.',
+          'Ignore filler and corrections ("actually, make that Thursday" means use Thursday).',
+          'Fields: title (required), due (YYYY-MM-DD, optional), priority (1 urgent .. 4 none, optional),',
+          'durationMin (integer estimate, optional), notes (optional), assignee (optional).',
+          `Output shape: {"tasks":[{"title":"..."}]}. ${JSON_ONLY}`,
+        ].filter(Boolean).join('\n'),
+        user: String(input.text ?? ''),
+      };
+    case 'breakdown':
+      return {
+        smart: false,
+        maxTokens: 800,
+        system: [
+          'You break a task into 3-8 concrete, ordered subtasks a person can check off.',
+          'Each subtask: title (starts with a verb, short) and durationMin (realistic integer).',
+          `Output shape: {"subtasks":[{"title":"...","durationMin":15}]}. ${JSON_ONLY}`,
+        ].join('\n'),
+        user: JSON.stringify({ task: input.task, notes: input.notes ?? '' }),
+      };
+    case 'prioritize':
+      return {
+        smart: false,
+        maxTokens: 2000,
+        system: [
+          `Today is ${weekday} ${today}. You rank a to-do list by what should be done first.`,
+          'Weigh deadlines, stated priority, effort, and whether something blocks other things.',
+          'Give every task an id-matched score from 0 (can wait) to 100 (do now) and a reason under 12 words.',
+          `Output shape: {"ranking":[{"id":"...","score":80,"reason":"..."}]}. ${JSON_ONLY}`,
+        ].join('\n'),
+        user: JSON.stringify(input.tasks ?? []),
+      };
+    case 'ask':
+      return {
+        smart: true,
+        maxTokens: 900,
+        system: [
+          `Today is ${weekday} ${today}. You answer questions about a household's shared to-do list.`,
+          'Use only the tasks provided. Be brief and specific; name tasks by title.',
+          'If the answer is not in the tasks, say so.',
+          `Output shape: {"answer":"..."}. ${JSON_ONLY}`,
+        ].join('\n'),
+        user: JSON.stringify({ question: input.question, tasks: input.tasks ?? [] }),
+      };
+    default:
+      throw new Error(`Unknown mode: ${mode}`);
+  }
+}
+
+/** Pull the first JSON object out of model text, tolerating fences or stray prose. */
+export function extractJson(text: string): unknown {
+  const cleaned = text.replace(/```(?:json)?/gi, '').trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
+    throw new Error('Model did not return JSON');
+  }
+}
