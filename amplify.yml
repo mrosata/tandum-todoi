@@ -3,7 +3,7 @@ backend:
   phases:
     preBuild:
       commands:
-        - nvm install 22
+        - nvm install 22 --skip-default-packages
         - nvm use 22
     build:
       commands:
