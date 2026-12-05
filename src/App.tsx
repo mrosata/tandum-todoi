@@ -15,7 +15,7 @@ const ACTIVE_KEY = 'tandem.activeSpace';
 
 export default function App() {
   return (
-    <Authenticator loginMechanisms={['email']} signUpAttributes={['email']}>
+    <Authenticator loginMechanisms={['email']} signUpAttributes={['email']} socialProviders={['google']}>
       {({ signOut }) => <Shell onSignOut={() => signOut?.()} />}
     </Authenticator>
   );
