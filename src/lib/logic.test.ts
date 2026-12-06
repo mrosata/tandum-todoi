@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { quickParse } from './quickParse';
 import { localScore } from './priority';
 import { findTags } from './tags';
+import { isUnread } from './seen';
+import type { Comment } from './data';
 import { htmlToText, toEditorHtml } from './richtext';
 import { schedule, subtract, type WorkSettings } from './scheduler';
 import { buildPrompt, extractJson } from '../../amplify/functions/ai/prompts';
@@ -123,5 +125,16 @@ describe('notes text', () => {
   it('flattens lists', () => {
     expect(htmlToText('<ul><li><p>milk</p></li><li><p>eggs #food</p></li></ul>')).toBe('• milk\n• eggs #food');
     expect(findTags(htmlToText('<p>see #Vet and #vet</p>'))).toEqual(['vet']);
+  });
+});
+
+describe('unread comments', () => {
+  const c = (author: string, at: string) =>
+    ({ id: at, spaceId: 's', taskId: 't', body: 'hi', authorEmail: author, createdAt: at }) as Comment;
+  const seen = { feed: { s: '2026-12-06T10:00:00Z' }, tasks: { t: '2026-12-06T11:00:00Z' } };
+  it('only counts other people’s comments after both the feed and the task were seen', () => {
+    expect(isUnread(c('jess@x.com', '2026-12-06T12:00:00Z'), seen, 'me@x.com')).toBe(true);
+    expect(isUnread(c('jess@x.com', '2026-12-06T10:30:00Z'), seen, 'me@x.com')).toBe(false);
+    expect(isUnread(c('me@x.com', '2026-12-06T12:00:00Z'), seen, 'me@x.com')).toBe(false);
   });
 });

@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Authenticator } from '@aws-amplify/ui-react';
 import { fetchUserAttributes, getCurrentUser } from 'aws-amplify/auth';
 import '@aws-amplify/ui-react/styles.css';
-import { CalendarDays, Check, ListChecks, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
-import { client, useSpaces, useTasks, type Me } from './lib/data';
+import { CalendarDays, Check, ListChecks, MessagesSquare, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
+import { client, displayName, useComments, useSpaces, useTasks, type Me } from './lib/data';
+import { ensureFeedBaseline, isUnread, useSeen } from './lib/seen';
+import { FeedView } from './components/FeedView';
 import { loadSettings, saveSettings, type Settings } from './lib/settings';
 import { Capture } from './components/Capture';
 import { TaskList } from './components/TaskList';
@@ -11,7 +13,7 @@ import { PlanView } from './components/PlanView';
 import { AskView } from './components/AskView';
 import { SettingsView } from './components/SettingsView';
 
-type Tab = 'tasks' | 'plan' | 'ask' | 'settings';
+type Tab = 'tasks' | 'feed' | 'plan' | 'ask' | 'settings';
 const ACTIVE_KEY = 'tandem.activeSpace';
 
 export default function App() {
@@ -26,6 +28,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const [me, setMe] = useState<Me | null>(null);
   const [tab, setTab] = useState<Tab>('tasks');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [activeId, setActiveId] = useState<string | null>(() => localStorage.getItem(ACTIVE_KEY));
   const { spaces, loaded } = useSpaces();
@@ -50,6 +53,50 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
 
   const space = spaces.find((s) => s.id === activeId) ?? spaces[0];
   const tasks = useTasks(space?.id);
+  const comments = useComments(space?.id);
+  const seen = useSeen();
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const clearFocus = useCallback(() => setFocusId(null), []);
+  const unreadCount = useMemo(
+    () => (me ? comments.filter((c) => isUnread(c, seen, me.email)).length : 0),
+    [comments, seen, me],
+  );
+
+  useEffect(() => {
+    if (space) ensureFeedBaseline(space.id);
+  }, [space]);
+
+  // Badge on the installed app icon, where the platform supports it.
+  useEffect(() => {
+    const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (unreadCount) void nav.setAppBadge?.(unreadCount).catch(() => {});
+    else void nav.clearAppBadge?.().catch(() => {});
+  }, [unreadCount]);
+
+  // A quiet heads-up when someone comments while you're elsewhere in the app.
+  const lastCount = useRef(0);
+  useEffect(() => {
+    const newest = comments.at(-1);
+    if (
+      tab !== 'feed' &&
+      me &&
+      comments.length > lastCount.current &&
+      lastCount.current > 0 &&
+      newest &&
+      isUnread(newest, seen, me.email)
+    ) {
+      const task = tasks.find((t) => t.id === newest.taskId);
+      setNotice(`${displayName(newest.authorEmail)} commented${task ? ` on "${task.title}"` : ''}`);
+    }
+    lastCount.current = comments.length;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comments.length]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   useEffect(() => {
     if (!error) return;
@@ -83,8 +130,29 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         {tab === 'tasks' && (
           <>
             <Capture space={space} onError={setError} />
-            <TaskList tasks={tasks} space={space} me={me} onError={setError} />
+            <TaskList
+              tasks={tasks}
+              comments={comments}
+              space={space}
+              me={me}
+              focusId={focusId}
+              onFocusHandled={clearFocus}
+              onError={setError}
+            />
           </>
+        )}
+        {tab === 'feed' && (
+          <FeedView
+            space={space}
+            tasks={tasks}
+            comments={comments}
+            me={me}
+            onOpenTask={(id) => {
+              setFocusId(id);
+              setTab('tasks');
+            }}
+            onError={setError}
+          />
         )}
         {tab === 'plan' && <PlanView tasks={tasks} me={me} settings={settings} onError={setError} />}
         {tab === 'ask' && <AskView tasks={tasks} onError={setError} />}
@@ -105,6 +173,17 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         )}
       </main>
 
+      {notice && !error && (
+        <button
+          className="toast notice"
+          onClick={() => {
+            setNotice(null);
+            setTab('feed');
+          }}
+        >
+          {notice}
+        </button>
+      )}
       {error && (
         <div className="toast" onClick={() => setError(null)}>
           {error}
@@ -115,13 +194,21 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         {(
           [
             ['tasks', ListChecks, 'Tasks'],
+            ['feed', MessagesSquare, 'Feed'],
             ['plan', CalendarDays, 'Plan'],
             ['ask', Sparkles, 'Ask'],
             ['settings', SettingsIcon, 'Settings'],
           ] as [Tab, LucideIcon, string][]
         ).map(([id, Icon, label]) => (
           <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
-            <Icon size={21} strokeWidth={1.9} />
+            <span className="tab-icon">
+              <Icon size={21} strokeWidth={1.9} />
+              {id === 'feed' && unreadCount > 0 && (
+                <span className="badge" aria-label={`${unreadCount} unread`}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </span>
             {label}
           </button>
         ))}

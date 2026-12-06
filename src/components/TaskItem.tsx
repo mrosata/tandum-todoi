@@ -1,6 +1,9 @@
-import { lazy, Suspense, useState } from 'react';
-import { CalendarClock, ChevronRight, Clock, ListTree, Sparkles, Trash2, User } from 'lucide-react';
-import { callAi, createTask, deleteTask, updateTask, type Space, type Task } from '../lib/data';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { CalendarClock, ChevronRight, Clock, ListTree, MessageSquare, Sparkles, Trash2, User } from 'lucide-react';
+import { callAi, createTask, deleteComment, deleteTask, updateTask, type Comment, type Me, type Space, type Task } from '../lib/data';
+import { markTaskSeen } from '../lib/seen';
+import { Subtasks } from './Subtasks';
+import { CommentThread } from './Comments';
 import { friendlyDue, timeLabel, daysUntil } from '../lib/dates';
 import { extractTags, findTags, sameTags, uniqueTags } from '../lib/tags';
 import { htmlToText } from '../lib/richtext';
@@ -18,11 +21,32 @@ interface Props {
   allTags: string[];
   activeTag: string | null;
   onTagClick: (tag: string) => void;
+  me: Me;
+  comments: Comment[];
+  unreadIds: Set<string>;
+  focused: boolean;
+  onFocusHandled: () => void;
   onError: (m: string) => void;
 }
 
-export function TaskItem({ task, subtasks, space, showAiReason, allTags, activeTag, onTagClick, onError }: Props) {
+export function TaskItem(props: Props) {
+  const { task, subtasks, space, showAiReason, allTags, activeTag, onTagClick, me, comments, unreadIds, focused, onFocusHandled, onError } = props;
   const [open, setOpen] = useState(false);
+  const rowRef = useRef<HTMLLIElement>(null);
+  const unread = comments.filter((c) => unreadIds.has(c.id)).length;
+
+  // Opened from the Feed: expand and scroll into view.
+  useEffect(() => {
+    if (!focused) return;
+    setOpen(true);
+    onFocusHandled();
+    requestAnimationFrame(() => rowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [focused, onFocusHandled]);
+
+  // Reading a task marks its comments read, including ones that arrive while it's open.
+  useEffect(() => {
+    if (open) markTaskSeen(task.id);
+  }, [open, task.id, comments.length]);
   const [busy, setBusy] = useState(false);
   const [suggested, setSuggested] = useState<{ title: string; durationMin?: number; keep: boolean }[] | null>(null);
   const members = (space.memberEmails ?? []).filter((m): m is string => !!m);
@@ -88,7 +112,7 @@ export function TaskItem({ task, subtasks, space, showAiReason, allTags, activeT
   }
 
   return (
-    <li className={`task ${task.done ? 'done' : ''} ${open ? 'open' : ''}`}>
+    <li ref={rowRef} className={`task ${task.done ? 'done' : ''} ${open ? 'open' : ''}`}>
       <div className="task-row">
         <input
           type="checkbox"
@@ -140,6 +164,13 @@ export function TaskItem({ task, subtasks, space, showAiReason, allTags, activeT
                 {doneSubs}/{subtasks.length}
               </span>
             )}
+            {comments.length > 0 && (
+              <span className={`chip comments ${unread ? 'unread' : ''}`} title={unread ? `${unread} new` : undefined}>
+                <MessageSquare size={12} />
+                {comments.length}
+                {unread > 0 && <span className="dot" aria-label={`${unread} new`} />}
+              </span>
+            )}
             {tags.map((t) => (
               <TagChip key={t} tag={t} active={activeTag === t} onClick={() => onTagClick(t)} />
             ))}
@@ -166,6 +197,7 @@ export function TaskItem({ task, subtasks, space, showAiReason, allTags, activeT
           />
           <PriorityPicker value={task.priority} onChange={(p) => void save({ priority: p })} />
           <TagEditor tags={tags} suggestions={allTags} onChange={(next) => void save({ tags: next })} />
+          <Subtasks parent={task} subtasks={subtasks} space={space} onError={onError} />
           <Suspense fallback={<div className="notes notes-loading" />}>
             <NotesEditor value={task.notes} onSave={saveNotes} />
           </Suspense>
@@ -197,16 +229,18 @@ export function TaskItem({ task, subtasks, space, showAiReason, allTags, activeT
             </label>
           </div>
           <div className="task-actions">
-            {!task.parentId && (
-              <button className="ai" disabled={busy} onClick={() => void breakdown()}>
-                <Sparkles size={14} /> {busy ? 'Thinking…' : 'Break down'}
-              </button>
-            )}
+            <button className="ai" disabled={busy} onClick={() => void breakdown()}>
+              <Sparkles size={14} /> {busy ? 'Thinking…' : 'Break into subtasks'}
+            </button>
             <button
               className="danger ghost"
               onClick={() => {
                 if (confirm(`Delete "${task.title}"${subtasks.length ? ' and its subtasks' : ''}?`)) {
-                  void Promise.all([...subtasks.map((s) => deleteTask(s.id)), deleteTask(task.id)]).catch((e) =>
+                  void Promise.all([
+                    ...subtasks.map((s) => deleteTask(s.id)),
+                    ...comments.map((c) => deleteComment(c.id)),
+                    deleteTask(task.id),
+                  ]).catch((e) =>
                     onError(e.message),
                   );
                 }
@@ -238,25 +272,8 @@ export function TaskItem({ task, subtasks, space, showAiReason, allTags, activeT
               </div>
             </div>
           )}
+          <CommentThread space={space} taskId={task.id} comments={comments} unreadIds={unreadIds} me={me} onError={onError} />
         </div>
-      )}
-
-      {subtasks.length > 0 && (
-        <ul className="subtasks">
-          {subtasks.map((s) => (
-            <TaskItem
-              key={s.id}
-              task={s}
-              subtasks={[]}
-              space={space}
-              showAiReason={false}
-              allTags={allTags}
-              activeTag={activeTag}
-              onTagClick={onTagClick}
-              onError={onError}
-            />
-          ))}
-        </ul>
       )}
     </li>
   );

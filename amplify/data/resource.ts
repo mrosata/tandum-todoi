@@ -4,7 +4,7 @@ import { joinSpace } from '../functions/join-space/resource';
 
 /**
  * Sharing model: a Space (e.g. "Home") has a list of members. Every Task carries a copy of
- * its space's member list, so anyone in the space can read and edit it. Owner strings use
+ * its space's member list (as does every Comment), so anyone in the space can read and edit it. Owner strings use
  * Amplify's default identity format: "<sub>::<username>".
  */
 const schema = a
@@ -40,6 +40,18 @@ const schema = a
         members: a.string().array(),
       })
       .secondaryIndexes((index) => [index('spaceId')])
+      .authorization((allow) => [allow.ownersDefinedIn('members')]),
+
+    /** A comment on a task. Every member of the space sees it in the task and in the Feed. */
+    Comment: a
+      .model({
+        spaceId: a.id().required(),
+        taskId: a.id().required(),
+        body: a.string().required(),
+        authorEmail: a.string(),
+        members: a.string().array(),
+      })
+      .secondaryIndexes((index) => [index('spaceId'), index('taskId')])
       .authorization((allow) => [allow.ownersDefinedIn('members')]),
 
     joinSpace: a

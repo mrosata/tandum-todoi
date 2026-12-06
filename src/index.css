@@ -371,3 +371,102 @@ input.check:checked, .days input[type='checkbox']:checked, label.inline input[ty
   }
 }
 .notes-loading { height: 124px; }
+
+/* ---------- Subtasks ---------- */
+.section-label {
+  display: flex; align-items: center; gap: 10px; font-size: 0.72rem; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;
+}
+.progress { flex: 1; max-width: 120px; height: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.progress > span { display: block; height: 100%; background: var(--primary); border-radius: inherit; transition: width 0.2s; }
+.subtask-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
+.subtask-list li { display: flex; align-items: center; gap: 8px; padding: 2px 6px 2px 10px; border-bottom: 1px solid var(--line); min-height: 38px; }
+.subtask-list li:last-child { border-bottom: none; }
+input.check.small { width: 16px; height: 16px; background-size: 10px; }
+.subtask-title, .subtask-new input {
+  border: none; background: transparent; padding: 6px 4px; min-height: 30px; font-size: 0.9rem; box-shadow: none;
+}
+.subtask-title:focus, .subtask-new input:focus { box-shadow: none; border: none; }
+.subtask-list li.done .subtask-title { text-decoration: line-through; color: var(--muted); }
+.subtask-del {
+  border: none; background: none; width: 26px; height: 26px; min-height: 26px; padding: 0; color: var(--faint); opacity: 0; flex: none;
+}
+.subtask-list li:hover .subtask-del, .subtask-del:focus-visible { opacity: 1; }
+@media (hover: none) { .subtask-del { opacity: 1; } }
+.subtask-del:hover:not(:disabled) { color: var(--danger); background: none; }
+.subtask-plus { color: var(--faint); flex: none; margin: 0 1px; }
+.subtask-new input::placeholder { color: var(--faint); }
+
+/* ---------- Comments ---------- */
+.thread { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 12px; }
+.comment { display: flex; gap: 10px; padding: 8px 8px; border-radius: 8px; margin: 0 -8px; }
+.comment.unread { background: var(--accent-soft); }
+.avatar {
+  flex: none; display: grid; place-items: center; border-radius: 99px; color: white; font-weight: 650; line-height: 1;
+}
+.comment-body { flex: 1; min-width: 0; }
+.comment-head { display: flex; align-items: baseline; gap: 8px; font-size: 0.84rem; }
+.comment-head strong { font-weight: 620; }
+.comment-time { color: var(--faint); font-size: 0.76rem; }
+.new-pill { font-size: 0.66rem; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+.comment-del {
+  margin-left: auto; border: none; background: none; width: 22px; height: 22px; min-height: 22px; padding: 0; color: var(--faint); opacity: 0;
+}
+.comment:hover .comment-del, .comment-del:focus-visible { opacity: 1; }
+@media (hover: none) { .comment-del { opacity: 1; } }
+.comment-del:hover:not(:disabled) { color: var(--danger); background: none; }
+.comment-text { font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 1px; }
+.composer {
+  display: flex; align-items: flex-end; gap: 6px; margin-top: 6px; padding: 4px 4px 4px 12px;
+  border: 1px solid var(--line-strong); border-radius: 18px; background: var(--surface);
+}
+.composer:focus-within { border-color: var(--accent); box-shadow: var(--ring); }
+.composer textarea {
+  border: none; background: transparent; padding: 6px 0; min-height: 30px; max-height: 160px; resize: none;
+  font-size: 0.92rem; box-shadow: none; field-sizing: content;
+}
+.composer textarea:focus { box-shadow: none; }
+.composer .send {
+  width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 99px; flex: none;
+  background: var(--primary); color: var(--primary-ink); border-color: var(--primary);
+}
+.composer .send:disabled { background: var(--surface-2); color: var(--faint); border-color: var(--line); opacity: 1; }
+
+.chip.comments.unread { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft); }
+.chip .dot { width: 6px; height: 6px; border-radius: 99px; background: var(--accent); }
+
+/* ---------- Feed ---------- */
+.feed { display: flex; flex-direction: column; }
+.feed-day {
+  position: sticky; top: calc(58px + env(safe-area-inset-top)); z-index: 2; width: fit-content; margin: 14px auto 8px;
+  font-size: 0.72rem; font-weight: 600; color: var(--muted); background: var(--surface); border: 1px solid var(--line);
+  padding: 3px 10px; border-radius: 99px;
+}
+.feed-item {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 10px 12px 8px; margin-bottom: 8px;
+}
+.feed-item .comment { margin: 0 -6px; padding: 6px; }
+.feed-task {
+  all: unset; display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; font-weight: 560; color: var(--muted);
+  cursor: pointer; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.feed-task:hover { color: var(--ink); text-decoration: underline; }
+.feed-task.gone { cursor: default; font-style: italic; }
+.feed-task .struck { text-decoration: line-through; }
+.feed-reply { padding-left: 36px; }
+.feed-reply .composer { margin: 2px 0 4px; }
+.feed-empty { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--faint); }
+.feed-empty p { margin: 4px 0 0; color: var(--ink-2); }
+.feed-empty p.muted { color: var(--muted); max-width: 300px; }
+
+/* Tab badge and notices */
+.tab-icon { position: relative; display: grid; place-items: center; }
+.badge {
+  position: absolute; top: -5px; left: 13px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px;
+  background: var(--danger); color: white; font-size: 0.64rem; font-weight: 700; display: grid; place-items: center;
+  border: 2px solid var(--surface); line-height: 1;
+}
+button.toast.notice { border: none; cursor: pointer; font-weight: 520; }
+button.toast.notice:hover:not(:disabled) { background: var(--primary); }
+.task { scroll-margin-top: calc(72px + env(safe-area-inset-top)); }

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { callAi, compactTask, updateTask, type Me, type Space, type Task } from '../lib/data';
+import { useEffect, useMemo, useState } from 'react';
+import { callAi, compactTask, updateTask, type Comment, type Me, type Space, type Task } from '../lib/data';
+import { isUnread, useSeen } from '../lib/seen';
 import { localScore } from '../lib/priority';
 import { daysUntil, isoDate } from '../lib/dates';
 import { TaskItem } from './TaskItem';
@@ -9,7 +10,19 @@ import { uniqueTags } from '../lib/tags';
 
 type Filter = 'today' | 'mine' | 'all' | 'done';
 
-export function TaskList({ tasks, space, me, onError }: { tasks: Task[]; space: Space; me: Me; onError: (m: string) => void }) {
+interface Props {
+  tasks: Task[];
+  comments: Comment[];
+  space: Space;
+  me: Me;
+  focusId: string | null;
+  onFocusHandled: () => void;
+  onError: (m: string) => void;
+}
+
+const NO_COMMENTS: Comment[] = [];
+
+export function TaskList({ tasks, comments, space, me, focusId, onFocusHandled, onError }: Props) {
   const [filter, setFilter] = useState<Filter>('today');
   const [order, setOrder] = useState<'smart' | 'ai'>('smart');
   const [aiBusy, setAiBusy] = useState(false);
@@ -21,6 +34,25 @@ export function TaskList({ tasks, space, me, onError }: { tasks: Task[]; space: 
     return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([g]) => g);
   }, [tasks]);
   const toggleTag = (g: string) => setTag((cur) => (cur === g ? null : g));
+
+  const seen = useSeen();
+  const { commentsByTask, unreadIds } = useMemo(() => {
+    const commentsByTask = new Map<string, Comment[]>();
+    const unreadIds = new Set<string>();
+    for (const c of comments) {
+      commentsByTask.set(c.taskId, [...(commentsByTask.get(c.taskId) ?? []), c]);
+      if (isUnread(c, seen, me.email)) unreadIds.add(c.id);
+    }
+    return { commentsByTask, unreadIds };
+  }, [comments, seen, me.email]);
+
+  // Opening a task from the Feed: make sure it's in the current view.
+  useEffect(() => {
+    const t = focusId ? tasks.find((x) => x.id === focusId) : undefined;
+    if (!t) return;
+    setTag(null);
+    setFilter(t.done ? 'done' : 'all');
+  }, [focusId, tasks]);
 
   const { top, subsByParent } = useMemo(() => {
     const subsByParent = new Map<string, Task[]>();
@@ -127,6 +159,11 @@ export function TaskList({ tasks, space, me, onError }: { tasks: Task[]; space: 
               allTags={allTags}
               activeTag={tag}
               onTagClick={toggleTag}
+              me={me}
+              comments={commentsByTask.get(t.id) ?? NO_COMMENTS}
+              unreadIds={unreadIds}
+              focused={focusId === t.id}
+              onFocusHandled={onFocusHandled}
               onError={onError}
             />
           ))}

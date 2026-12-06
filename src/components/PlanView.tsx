@@ -61,9 +61,13 @@ export function PlanView({ tasks, me, settings, onError }: Props) {
         const token = await connectGoogle();
         busyBlocks = await getBusy(token, now, horizonEnd);
       }
-      const parents = new Set(tasks.filter((t) => t.parentId && !t.done).map((t) => t.parentId!));
+      // Subtasks with a time estimate (e.g. from AI breakdown) get their own calendar blocks
+      // instead of their parent. Plain checklist subtasks stay part of the parent's block.
+      const timed = (t: (typeof tasks)[number]) => !!t.parentId && !t.done && !!t.durationMin;
+      const parents = new Set(tasks.filter(timed).map((t) => t.parentId!));
       const candidates = scoped.filter((t) => {
-        if (parents.has(t.id)) return false; // schedule its subtasks instead
+        if (parents.has(t.id)) return false; // schedule its timed subtasks instead
+        if (t.parentId && !timed(t)) return false;
         const future = t.scheduledStart && Date.parse(t.scheduledStart) > now.getTime();
         return reschedule || !future;
       });

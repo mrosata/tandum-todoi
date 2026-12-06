@@ -46,5 +46,18 @@ export const handler: Schema['joinSpace']['functionHandler'] = async (event) => 
     nextToken = page.nextToken;
   } while (nextToken);
 
+  // Same for comments, so the new member sees the conversation history.
+  nextToken = undefined;
+  do {
+    const page = await client.models.Comment.listCommentBySpaceId(
+      { spaceId: space.id },
+      { limit: 500, nextToken },
+    );
+    await Promise.all(
+      page.data.map((c) => client.models.Comment.update({ id: c.id, members: [...members] })),
+    );
+    nextToken = page.nextToken;
+  } while (nextToken);
+
   return space.id;
 };

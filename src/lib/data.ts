@@ -9,6 +9,7 @@ export const client = generateClient<Schema>();
 
 export type Task = Schema['Task']['type'];
 export type Space = Schema['Space']['type'];
+export type Comment = Schema['Comment']['type'];
 export type TaskPatch = Partial<Omit<Task, 'id' | 'createdAt' | 'updatedAt'>>;
 
 export interface Me {
@@ -41,6 +42,43 @@ export function useTasks(spaceId: string | undefined): Task[] {
     return () => sub.unsubscribe();
   }, [spaceId]);
   return tasks;
+}
+
+/** Live list of comments in a space, oldest first. */
+export function useComments(spaceId: string | undefined): Comment[] {
+  const [comments, setComments] = useState<Comment[]>([]);
+  useEffect(() => {
+    if (!spaceId) return;
+    const sub = client.models.Comment.observeQuery({ filter: { spaceId: { eq: spaceId } } }).subscribe({
+      next: ({ items }) => setComments([...items].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))),
+      error: (e) => console.error(e),
+    });
+    return () => sub.unsubscribe();
+  }, [spaceId]);
+  return comments;
+}
+
+export async function addComment(space: Space, taskId: string, body: string, authorEmail: string): Promise<void> {
+  const text = body.trim().slice(0, 2000);
+  if (!text) return;
+  const { errors } = await client.models.Comment.create({
+    spaceId: space.id,
+    taskId,
+    body: text,
+    authorEmail,
+    members: (space.members ?? []).filter((m): m is string => !!m),
+  });
+  if (errors?.length) throw new Error(errors[0].message);
+}
+
+export async function deleteComment(id: string): Promise<void> {
+  const { errors } = await client.models.Comment.delete({ id });
+  if (errors?.length) throw new Error(errors[0].message);
+}
+
+export function displayName(email: string | null | undefined): string {
+  const name = (email ?? '').split('@')[0] || 'someone';
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 export async function createTask(space: Space, fields: TaskPatch & { title: string }): Promise<void> {
