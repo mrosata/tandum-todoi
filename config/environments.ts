@@ -55,4 +55,4 @@ export function appUrls(appId: string | undefined, branch: string | undefined): 
 }
 
 /** Shown on the privacy policy (/privacy) as the way to reach whoever runs this site. */
-export const CONTACT_EMAIL = '';
+export const CONTACT_EMAIL = 'michael.rosata@gmail.com';
