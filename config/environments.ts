@@ -34,7 +34,7 @@ export const LOCAL_URL = 'http://localhost:5173/';
  * Google OAuth client ID used by "Connect Google Calendar". It is public (it appears in the page),
  * so it belongs in the repo. Empty means fall back to the VITE_GOOGLE_CLIENT_ID environment variable.
  */
-export const GOOGLE_CLIENT_ID = '';
+export const GOOGLE_CLIENT_ID = '207183724537-m4o5p8rui0ejm2684qbt6ofthdp796r3.apps.googleusercontent.com';
 
 export function environmentFor(branch: string | undefined): EnvironmentConfig {
   return (branch && ENVIRONMENTS[branch]) || {};
