@@ -470,3 +470,16 @@ input.check.small { width: 16px; height: 16px; background-size: 10px; }
 button.toast.notice { border: none; cursor: pointer; font-weight: 520; }
 button.toast.notice:hover:not(:disabled) { background: var(--primary); }
 .task { scroll-margin-top: calc(72px + env(safe-area-inset-top)); }
+
+/* ---------- Notifications ---------- */
+.hint { font-size: 0.88rem; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; }
+.notif-on { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
+.notif-prompt {
+  display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 14px; margin: 4px 0 6px;
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: var(--radius);
+}
+.notif-prompt-icon { color: var(--accent); flex: none; }
+.notif-prompt-text { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 0.86rem; color: var(--ink-2); min-width: 0; }
+.notif-prompt-text strong { color: var(--ink); font-size: 0.9rem; }
+.notif-prompt button.primary { flex: none; }
+.notif-prompt button.icon { background: transparent; }

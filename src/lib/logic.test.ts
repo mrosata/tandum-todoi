@@ -138,3 +138,21 @@ describe('unread comments', () => {
     expect(isUnread(c('me@x.com', '2026-12-06T12:00:00Z'), seen, 'me@x.com')).toBe(false);
   });
 });
+
+describe('push setup', () => {
+  it('uses the same public VAPID key in the app and the notify function', async () => {
+    const app = await import('./push');
+    const fn = await import('../../amplify/functions/notify/resource');
+    expect(app.VAPID_PUBLIC_KEY).toBe(fn.VAPID_PUBLIC_KEY);
+  });
+  it('builds a short notification from a comment', async () => {
+    const { buildPayload } = await import('../../amplify/functions/notify/payload');
+    expect(buildPayload({ taskId: 'abc', body: 'Booked\n it!', authorEmail: 'jess@x.com' }, 'Plan party')).toEqual({
+      title: 'Jess on “Plan party”',
+      body: 'Booked it!',
+      tag: 'task-abc',
+      url: '/?task=abc',
+      taskId: 'abc',
+    });
+  });
+});

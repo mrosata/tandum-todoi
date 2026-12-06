@@ -42,6 +42,18 @@ A shared to-do list for two (or a few) people. It's an installable web app (PWA)
 
 Each person connects their own calendar on the **Plan** tab. Planned task blocks go onto the calendar of whoever pressed *Apply*.
 
+## Push notifications (comments)
+
+When someone comments on a task, the other members' devices get a notification, even with the app closed.
+A DynamoDB stream on the Comment table triggers the `notify` function, which sends Web Push via VAPID.
+
+1. One-time: add the Amplify secret **`VAPID_PRIVATE_KEY`** (Hosting → Secrets → all branches). The matching
+   public key is committed in `src/lib/push.ts` and `amplify/functions/notify/resource.ts`.
+   To rotate: `npx web-push generate-vapid-keys`, put the new public key in both files and the private key in
+   the secret. Everyone then turns notifications on again.
+2. Each person: Settings → Notifications → Turn on. On iPhone/iPad this only works from the Home Screen app
+   (iOS 16.4+).
+
 ## Sharing
 
 1. Both people sign up.

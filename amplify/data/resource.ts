@@ -1,6 +1,7 @@
 import { a, defineData, type ClientSchema } from '@aws-amplify/backend';
 import { aiFn } from '../functions/ai/resource';
 import { joinSpace } from '../functions/join-space/resource';
+import { notify } from '../functions/notify/resource';
 
 /**
  * Sharing model: a Space (e.g. "Home") has a list of members. Every Task carries a copy of
@@ -54,6 +55,20 @@ const schema = a
       .secondaryIndexes((index) => [index('spaceId'), index('taskId')])
       .authorization((allow) => [allow.ownersDefinedIn('members')]),
 
+    /** A browser or installed app that wants push notifications. Only its owner can see it. */
+    PushDevice: a
+      .model({
+        // Set automatically to the signed-in user ("<sub>::<username>") and can't be changed.
+        owner: a.string().authorization((allow) => [allow.owner().to(['read', 'delete'])]),
+        endpoint: a.string().required(),
+        p256dh: a.string().required(),
+        auth: a.string().required(),
+        email: a.string(),
+        label: a.string(), // e.g. "iPhone", shown in Settings
+      })
+      .secondaryIndexes((index) => [index('owner'), index('endpoint')])
+      .authorization((allow) => [allow.owner()]),
+
     joinSpace: a
       .mutation()
       .arguments({ code: a.string().required(), email: a.string() })
@@ -69,7 +84,7 @@ const schema = a
       .authorization((allow) => [allow.authenticated()])
       .handler(a.handler.function(aiFn)),
   })
-  .authorization((allow) => [allow.resource(joinSpace)]);
+  .authorization((allow) => [allow.resource(joinSpace), allow.resource(notify)]);
 
 export type Schema = ClientSchema<typeof schema>;
 

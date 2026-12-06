@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { client, newInviteCode, type Me, type Space } from '../lib/data';
 import type { Settings } from '../lib/settings';
+import type { usePush } from '../lib/push';
+import { NotificationSettings } from './Notifications';
 
 interface Props {
   me: Me;
@@ -10,12 +12,13 @@ interface Props {
   onSettings: (s: Settings) => void;
   onSwitchSpace: (id: string) => void;
   onSignOut: () => void;
+  push: ReturnType<typeof usePush>;
   onError: (m: string) => void;
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export function SettingsView({ me, space, spaces, settings, onSettings, onSwitchSpace, onSignOut, onError }: Props) {
+export function SettingsView({ me, space, spaces, settings, onSettings, onSwitchSpace, onSignOut, push, onError }: Props) {
   const [code, setCode] = useState('');
   const [joining, setJoining] = useState(false);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onSettings({ ...settings, [k]: v });
@@ -85,6 +88,8 @@ export function SettingsView({ me, space, spaces, settings, onSettings, onSwitch
           </label>
         )}
       </div>
+
+      <NotificationSettings push={push} onError={onError} />
 
       <div className="card">
         <h3>Scheduling (this device)</h3>

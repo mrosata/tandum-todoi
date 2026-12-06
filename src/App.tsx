@@ -6,6 +6,7 @@ import { CalendarDays, Check, ListChecks, MessagesSquare, Settings as SettingsIc
 import { client, displayName, useComments, useSpaces, useTasks, type Me } from './lib/data';
 import { ensureFeedBaseline, isUnread, useSeen } from './lib/seen';
 import { FeedView } from './components/FeedView';
+import { disablePush, usePush } from './lib/push';
 import { loadSettings, saveSettings, type Settings } from './lib/settings';
 import { Capture } from './components/Capture';
 import { TaskList } from './components/TaskList';
@@ -57,6 +58,27 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const seen = useSeen();
   const [focusId, setFocusId] = useState<string | null>(null);
   const clearFocus = useCallback(() => setFocusId(null), []);
+  const push = usePush(me?.email ?? '');
+
+  // Arriving from a notification: /?task=<id> on a cold start, or a message from the service worker.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const fromUrl = params.get('task');
+    if (fromUrl) {
+      setFocusId(fromUrl);
+      setTab('tasks');
+      history.replaceState(null, '', location.pathname);
+    }
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type === 'open-task' && typeof e.data.taskId === 'string') {
+        setFocusId(e.data.taskId);
+        setTab('tasks');
+      }
+    };
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+  }, []);
+
   const unreadCount = useMemo(
     () => (me ? comments.filter((c) => isUnread(c, seen, me.email)).length : 0),
     [comments, seen, me],
@@ -147,6 +169,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             tasks={tasks}
             comments={comments}
             me={me}
+            push={push}
             onOpenTask={(id) => {
               setFocusId(id);
               setTab('tasks');
@@ -167,7 +190,13 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
               saveSettings(s);
             }}
             onSwitchSpace={switchSpace}
-            onSignOut={onSignOut}
+            onSignOut={() => {
+              // Stop this device getting the previous person's notifications.
+              void disablePush()
+                .catch(() => {})
+                .finally(onSignOut);
+            }}
+            push={push}
             onError={setError}
           />
         )}

@@ -3,6 +3,8 @@ import { CornerDownRight, MessageSquare } from 'lucide-react';
 import type { Comment, Me, Space, Task } from '../lib/data';
 import { isUnread, markFeedSeen, useSeen } from '../lib/seen';
 import { CommentComposer, CommentItem } from './Comments';
+import { NotificationPrompt } from './Notifications';
+import type { usePush } from '../lib/push';
 
 /** Every comment in the space, oldest at the top, newest at the bottom, like a chat. */
 export function FeedView({
@@ -11,6 +13,7 @@ export function FeedView({
   comments,
   me,
   onOpenTask,
+  push,
   onError,
 }: {
   space: Space;
@@ -18,6 +21,7 @@ export function FeedView({
   comments: Comment[];
   me: Me;
   onOpenTask: (taskId: string) => void;
+  push: ReturnType<typeof usePush>;
   onError: (m: string) => void;
 }) {
   const seen = useSeen();
@@ -43,6 +47,7 @@ export function FeedView({
   if (!comments.length) {
     return (
       <section className="feed">
+        <NotificationPrompt push={push} onError={onError} />
         <div className="empty feed-empty">
           <MessageSquare size={28} strokeWidth={1.6} />
           <p>No comments yet.</p>
@@ -54,6 +59,7 @@ export function FeedView({
 
   return (
     <section className="feed">
+      <NotificationPrompt push={push} onError={onError} />
       {days.map((day) => (
         <div key={day.label}>
           <div className="feed-day">{day.label}</div>
