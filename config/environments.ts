@@ -53,3 +53,6 @@ export function appUrls(appId: string | undefined, branch: string | undefined): 
   if (domain) urls.push(`https://${domain}/`);
   return urls;
 }
+
+/** Shown on the privacy policy (/privacy) as the way to reach whoever runs this site. */
+export const CONTACT_EMAIL = '';

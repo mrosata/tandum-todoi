@@ -1,30 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Marked } from 'marked';
-import { ArrowLeft, ArrowRight, Check, Search, X } from 'lucide-react';
+import { marked } from '../lib/markdown';
+import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import { PAGES, type DocPage } from '../docs/content';
 import { markChangesSeen } from '../docs/seen';
-
-const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/<[^>]+>/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
-    .replace(/^-|-$/g, '');
-
-// The guide's Markdown is our own, checked into the repo, so rendering it as HTML is safe.
-const marked = new Marked({
-  gfm: true,
-  renderer: {
-    heading({ tokens, depth, text }) {
-      return `<h${depth} id="${slugify(text)}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
-    },
-    link({ href, tokens }) {
-      const inner = this.parser.parseInline(tokens);
-      const external = /^https?:/.test(href);
-      return `<a href="${href}"${external ? ' target="_blank" rel="noopener"' : ''}>${inner}</a>`;
-    },
-  },
-});
+import { BrandMark } from './BrandMark';
 
 function currentSlug(): string {
   const s = location.hash.replace(/^#/, '');
@@ -92,9 +71,7 @@ export default function Docs() {
     <div className="docs">
       <header className="docs-top">
         <a className="docs-brand" href="/docs#welcome">
-          <span className="logo" aria-hidden>
-            <Check size={15} strokeWidth={3} />
-          </span>
+          <BrandMark size={26} />
           Tandem <span className="docs-brand-sub">Guide</span>
         </a>
         <a className="docs-open" href="/">

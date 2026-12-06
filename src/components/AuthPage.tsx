@@ -1,7 +1,8 @@
 import { Authenticator } from '@aws-amplify/ui-react';
 import { I18n } from 'aws-amplify/utils';
-import { AtSign, BellRing, CalendarRange, Check, Lock, Mic, Sparkles, Users } from 'lucide-react';
+import { AtSign, BellRing, CalendarRange, Lock, Mic, Sparkles, Users } from 'lucide-react';
 import { latestChange } from '../docs/latest';
+import { BrandMark } from './BrandMark';
 
 // Friendlier wording for Amplify's built-in form.
 I18n.setLanguage('en');
@@ -70,8 +71,9 @@ function FormHeader({ invited }: { invited: boolean }) {
 function FormFooter() {
   return (
     <div className="auth-form-foot">
-      <Lock size={13} /> Your lists are private to your family.{' '}
-      <a href="/docs">How Tandem works</a>
+      <Lock size={13} /> Your lists are private to your family. <a href="/docs">How Tandem works</a>
+      <span aria-hidden>·</span>
+      <a href="/privacy">Privacy</a>
     </div>
   );
 }
@@ -82,9 +84,7 @@ export function AuthPage({ invited }: { invited: boolean }) {
     <div className="auth-page">
       <section className="auth-brand">
         <div className="auth-logo">
-          <span className="logo" aria-hidden>
-            <Check size={17} strokeWidth={3} />
-          </span>
+          <BrandMark size={32} />
           Tandem
         </div>
         <h1>The shared to-do list for your household.</h1>

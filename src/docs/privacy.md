@@ -1,5 +1,7 @@
 # Privacy and your data
 
+This is the short version. The full, formal policy is at [Privacy Policy](/privacy).
+
 - **Families are private.** Tasks, comments, and member lists can only be read by members of that family. Access is enforced by the server, not just hidden in the app.
 - **Joining requires an invite.** Only someone with a current invite link or code can join, and making a new link cancels the old one.
 - **Where it's stored:** in Amazon Web Services (AWS), in the account that runs this copy of Tandem.

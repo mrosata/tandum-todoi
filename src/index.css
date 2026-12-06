@@ -21,6 +21,7 @@
   --p2: #f59e0b;
   --p3: #3b82f6;
   --p4: #a1a1aa;
+  --brand: #2f6f5e;
   --radius: 10px;
   --radius-sm: 6px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
@@ -43,30 +44,35 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b0b0c;
-    --surface: #141416;
-    --surface-2: #1c1c1f;
-    --hover: #1c1c1f;
-    --ink: #f4f4f5;
-    --ink-2: #d4d4d8;
-    --muted: #a1a1aa;
-    --faint: #71717a;
-    --line: #27272a;
-    --line-strong: #3f3f46;
-    --accent: #60a5fa;
-    --accent-soft: #172036;
-    --primary: #f4f4f5;
-    --primary-ink: #0b0b0c;
-    --ai: #a78bfa;
-    --ai-soft: #221a38;
-    --danger: #f87171;
-    --p4: #71717a;
-    --shadow: 0 0 0 1px rgb(255 255 255 / 0.02);
-    --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
-    --ring: 0 0 0 3px rgb(96 165 250 / 0.3);
-    --tag-l: 74%;
-    --tag-bg-l: 17%;
-    --tag-s: 55%;
+    /* Green-tinted charcoal, lifted off pure black, with the brand green as the accent. */
+    --bg: #171c1c;
+    --surface: #212828;
+    --surface-2: #2a3232;
+    --hover: #283030;
+    --ink: #eef3f2;
+    --ink-2: #cfd8d6;
+    --muted: #9eaba8;
+    --faint: #74817e;
+    --line: #313a3a;
+    --line-strong: #435050;
+    --accent: #6cc9ad;
+    --accent-soft: #1f3a33;
+    --primary: #3b9b80;
+    --primary-ink: #ffffff;
+    --brand: #2f6f5e;
+    --ai: #b9a4ff;
+    --ai-soft: #2e2845;
+    --danger: #ff8a80;
+    --p1: #ff6b6b;
+    --p2: #ffbe3d;
+    --p3: #6aa8ff;
+    --p4: #7d8a87;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(255 255 255 / 0.015);
+    --shadow-pop: 0 14px 36px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.25);
+    --ring: 0 0 0 3px rgb(108 201 173 / 0.3);
+    --tag-l: 76%;
+    --tag-bg-l: 20%;
+    --tag-s: 50%;
     color-scheme: dark;
   }
 }
@@ -155,11 +161,6 @@ input.check:hover { border-color: var(--muted); }
 input.check:checked, .days input[type='checkbox']:checked, label.inline input[type='checkbox']:checked {
   background-color: var(--primary); border-color: var(--primary);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
-}
-@media (prefers-color-scheme: dark) {
-  input.check:checked, .days input[type='checkbox']:checked, label.inline input[type='checkbox']:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230b0b0c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
-  }
 }
 
 /* ---------- Capture ---------- */
@@ -761,4 +762,32 @@ a.button-link:hover { background: var(--hover); }
 [data-amplify-authenticator] {
   --amplify-components-divider-label-background-color: var(--surface);
   --amplify-components-divider-label-color: var(--muted);
+}
+
+/* ---------- Legal pages ---------- */
+.legal-main { max-width: 760px; margin: 0 auto; padding: 28px 20px 80px; }
+.legal .docs-article h2 { font-size: 1.2rem; }
+.legal .docs-article h3 { font-size: 1rem; }
+.legal-foot { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 0.9rem; }
+.legal-foot a { color: var(--accent); text-decoration: none; }
+.legal-foot a:hover { text-decoration: underline; }
+.brand-mark { display: block; flex: none; }
+
+/* ---------- Dark mode accents (after base rules so they win) ---------- */
+@media (prefers-color-scheme: dark) {
+  /* Brand-green glass on the header and tab bar, like the green phone bars around them. */
+  header, .docs-top {
+    background: color-mix(in srgb, var(--brand) 30%, color-mix(in srgb, var(--bg) 80%, transparent));
+    border-bottom-color: color-mix(in srgb, var(--brand) 55%, transparent);
+  }
+  .tabs {
+    background: color-mix(in srgb, var(--brand) 26%, color-mix(in srgb, var(--surface) 85%, transparent));
+    border-top-color: color-mix(in srgb, var(--brand) 55%, transparent);
+  }
+  .tabs button { color: #a9bab5; }
+  .tabs button.on { color: #ffffff; }
+  .tabs button.on svg { color: var(--accent); }
+  .switcher-btn:hover:not(:disabled) { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.1); }
+  body { background: radial-gradient(1200px 600px at 50% -200px, rgb(47 111 94 / 0.22), transparent 70%) var(--bg) no-repeat; }
+  .app, .docs { background: transparent; }
 }

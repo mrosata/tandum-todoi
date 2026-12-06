@@ -101,7 +101,9 @@ export function SettingsView({ me, space, spaces, settings, onSettings, onSwitch
             }}
           />
         </label>
-        <p className="muted">Signed in as {me.email}</p>
+        <p className="muted">
+          Signed in as {me.email} · <a href="/privacy">Privacy policy</a>
+        </p>
       </div>
 
       <NotificationSettings push={push} onError={onError} />

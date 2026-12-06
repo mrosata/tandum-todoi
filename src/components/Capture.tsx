@@ -119,7 +119,7 @@ export function Capture({ space, onError }: { space: Space; onError: (m: string)
         <textarea
           rows={multiline ? 4 : 1}
           value={text}
-          placeholder={listening ? 'Listening… just talk' : 'Add a task, e.g. "plumber tmrw #home"'}
+          placeholder={listening ? 'Listening… just talk' : 'Add a task…'}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !multiline) {

@@ -3,7 +3,7 @@ import { Authenticator, useAuthenticator } from '@aws-amplify/ui-react';
 import { AuthPage } from './components/AuthPage';
 import { fetchUserAttributes, getCurrentUser } from 'aws-amplify/auth';
 import '@aws-amplify/ui-react/styles.css';
-import { CalendarDays, Check, ListChecks, MessagesSquare, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ListChecks, MessagesSquare, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
 import { createFamily, joinFamily, setMyProfile, useComments, useSpaces, useTasks, type Me } from './lib/data';
 import { memberName, parseProfiles } from './lib/people';
 import { CreateFamilyDialog, FamilySwitcher, InviteDialog, JoinFamilyDialog, type FamilyDialog } from './components/Family';
@@ -16,16 +16,26 @@ import { TaskList } from './components/TaskList';
 import { PlanView } from './components/PlanView';
 import { AskView } from './components/AskView';
 import { SettingsView } from './components/SettingsView';
+import { BrandMark } from './components/BrandMark';
 
 type Tab = 'tasks' | 'feed' | 'plan' | 'ask' | 'settings';
 const ACTIVE_KEY = 'tandem.activeSpace';
 const PENDING_JOIN_KEY = 'tandem.pendingJoin';
 
 const Docs = lazy(() => import('./components/Docs'));
+const LegalPage = lazy(() => import('./components/LegalPage'));
 
 export default function App() {
   // The guide is public, so it's reachable from the sign-in page.
-  if (location.pathname.replace(/\/+$/, '') === '/docs') {
+  const path = location.pathname.replace(/\/+$/, '');
+  if (path === '/privacy') {
+    return (
+      <Suspense fallback={<div className="loading">Loading…</div>}>
+        <LegalPage />
+      </Suspense>
+    );
+  }
+  if (path === '/docs') {
     return (
       <Suspense fallback={<div className="loading">Loading guide…</div>}>
         <Docs />
@@ -217,9 +227,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
     <div className="app">
       <header>
         <h1>
-          <span className="logo" aria-hidden>
-            <Check size={15} strokeWidth={3} />
-          </span>
+          <BrandMark size={26} />
           Tandem
         </h1>
         <FamilySwitcher
