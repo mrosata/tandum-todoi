@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Authenticator } from '@aws-amplify/ui-react';
 import { fetchUserAttributes, getCurrentUser } from 'aws-amplify/auth';
 import '@aws-amplify/ui-react/styles.css';
+import { CalendarDays, Check, ListChecks, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
 import { client, useSpaces, useTasks, type Me } from './lib/data';
 import { loadSettings, saveSettings, type Settings } from './lib/settings';
 import { Capture } from './components/Capture';
@@ -68,8 +69,14 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
     <div className="app">
       <header>
         <h1>
-          Tandem <span className="space-name">· {space.name}</span>
+          <span className="logo" aria-hidden>
+            <Check size={15} strokeWidth={3} />
+          </span>
+          Tandem <span className="space-name">{space.name}</span>
         </h1>
+        <span className="date-label">
+          {new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+        </span>
       </header>
 
       <main>
@@ -107,14 +114,14 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
       <nav className="tabs">
         {(
           [
-            ['tasks', '☑', 'Tasks'],
-            ['plan', '📅', 'Plan'],
-            ['ask', '✨', 'Ask'],
-            ['settings', '⚙', 'Settings'],
-          ] as [Tab, string, string][]
-        ).map(([id, icon, label]) => (
-          <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-            <span className="tab-icon">{icon}</span>
+            ['tasks', ListChecks, 'Tasks'],
+            ['plan', CalendarDays, 'Plan'],
+            ['ask', Sparkles, 'Ask'],
+            ['settings', SettingsIcon, 'Settings'],
+          ] as [Tab, LucideIcon, string][]
+        ).map(([id, Icon, label]) => (
+          <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
+            <Icon size={21} strokeWidth={1.9} />
             {label}
           </button>
         ))}

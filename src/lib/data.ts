@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { generateClient } from 'aws-amplify/data';
 import type { Schema } from '../../amplify/data/resource';
 import { isoDate, weekdayName } from './dates';
+import { DEFAULT_PRIORITY } from './priority';
+import { htmlToText } from './richtext';
 
 export const client = generateClient<Schema>();
 
@@ -43,6 +45,7 @@ export function useTasks(spaceId: string | undefined): Task[] {
 
 export async function createTask(space: Space, fields: TaskPatch & { title: string }): Promise<void> {
   const { errors } = await client.models.Task.create({
+    priority: DEFAULT_PRIORITY,
     ...fields,
     spaceId: space.id,
     done: false,
@@ -92,6 +95,7 @@ export function compactTask(t: Task) {
     assignee: t.assignee ?? undefined,
     scheduled: t.scheduledStart ?? undefined,
     sub: t.parentId ? true : undefined,
-    notes: t.notes ? t.notes.slice(0, 200) : undefined,
+    tags: t.tags?.length ? t.tags : undefined,
+    notes: t.notes ? htmlToText(t.notes).slice(0, 200) || undefined : undefined,
   };
 }

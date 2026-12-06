@@ -3,6 +3,9 @@ import { callAi, compactTask, updateTask, type Me, type Space, type Task } from 
 import { localScore } from '../lib/priority';
 import { daysUntil, isoDate } from '../lib/dates';
 import { TaskItem } from './TaskItem';
+import { TagChip } from './Tags';
+import { Sparkles } from 'lucide-react';
+import { uniqueTags } from '../lib/tags';
 
 type Filter = 'today' | 'mine' | 'all' | 'done';
 
@@ -10,6 +13,14 @@ export function TaskList({ tasks, space, me, onError }: { tasks: Task[]; space: 
   const [filter, setFilter] = useState<Filter>('today');
   const [order, setOrder] = useState<'smart' | 'ai'>('smart');
   const [aiBusy, setAiBusy] = useState(false);
+  const [tag, setTag] = useState<string | null>(null);
+
+  const allTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of tasks) if (!t.done) for (const g of uniqueTags(t.tags ?? [])) counts.set(g, (counts.get(g) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([g]) => g);
+  }, [tasks]);
+  const toggleTag = (g: string) => setTag((cur) => (cur === g ? null : g));
 
   const { top, subsByParent } = useMemo(() => {
     const subsByParent = new Map<string, Task[]>();
@@ -20,6 +31,7 @@ export function TaskList({ tasks, space, me, onError }: { tasks: Task[]; space: 
     const today = isoDate(new Date());
     const top = tasks
       .filter((t) => !t.parentId)
+      .filter((t) => !tag || uniqueTags(t.tags ?? []).includes(tag) || (subsByParent.get(t.id) ?? []).some((s) => s.tags?.includes(tag)))
       .filter((t) => {
         if (filter === 'done') return !!t.done;
         if (t.done) return false;
@@ -37,7 +49,7 @@ export function TaskList({ tasks, space, me, onError }: { tasks: Task[]; space: 
         return localScore(b) - localScore(a);
       });
     return { top, subsByParent };
-  }, [tasks, filter, order, me.email]);
+  }, [tasks, filter, order, me.email, tag]);
 
   async function aiPrioritize() {
     const open = tasks.filter((t) => !t.done && !t.parentId);
@@ -82,13 +94,27 @@ export function TaskList({ tasks, space, me, onError }: { tasks: Task[]; space: 
               <option value="ai">Sort: AI rank</option>
             </select>
             <button className="ai" disabled={aiBusy} onClick={() => void aiPrioritize()}>
-              {aiBusy ? 'Ranking…' : '✨ Prioritize'}
+              <Sparkles size={14} /> {aiBusy ? 'Ranking…' : 'Prioritize'}
             </button>
           </div>
         )}
       </div>
+      {allTags.length > 0 && (
+        <div className="tag-bar" aria-label="Filter by tag">
+          {allTags.map((g) => (
+            <TagChip key={g} tag={g} active={tag === g} onClick={() => toggleTag(g)} />
+          ))}
+          {tag && (
+            <button className="link small" onClick={() => setTag(null)}>
+              Clear
+            </button>
+          )}
+        </div>
+      )}
       {top.length === 0 ? (
-        <p className="empty">{filter === 'today' ? 'Nothing due today. 🎉' : 'No tasks here.'}</p>
+        <p className="empty">
+          {tag ? `Nothing tagged #${tag} in this view.` : filter === 'today' ? 'Nothing due today. Enjoy it.' : 'No tasks here.'}
+        </p>
       ) : (
         <ul className="tasks">
           {top.map((t) => (
@@ -98,6 +124,9 @@ export function TaskList({ tasks, space, me, onError }: { tasks: Task[]; space: 
               subtasks={subsByParent.get(t.id) ?? []}
               space={space}
               showAiReason={order === 'ai'}
+              allTags={allTags}
+              activeTag={tag}
+              onTagClick={toggleTag}
               onError={onError}
             />
           ))}

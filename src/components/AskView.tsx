@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { callAi, compactTask, type Task } from '../lib/data';
 
@@ -71,7 +72,7 @@ export function AskView({ tasks, onError }: { tasks: Task[]; onError: (m: string
       >
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about your tasks…" />
         <button className="ai" disabled={busy || !q.trim()}>
-          ✨ Ask
+          <Sparkles size={14} /> Ask
         </button>
       </form>
     </section>

@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'Tandem',
         short_name: 'Tandem',
         description: 'Shared to-do list with optional AI help',
-        theme_color: '#2f6f5e',
-        background_color: '#f6f5f2',
+        theme_color: '#18181b',
+        background_color: '#f7f7f8',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -24,7 +24,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },

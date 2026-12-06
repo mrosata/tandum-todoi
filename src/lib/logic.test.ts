@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { quickParse } from './quickParse';
 import { localScore } from './priority';
+import { findTags } from './tags';
+import { htmlToText, toEditorHtml } from './richtext';
 import { schedule, subtract, type WorkSettings } from './scheduler';
 import { buildPrompt, extractJson } from '../../amplify/functions/ai/prompts';
 
@@ -89,5 +91,37 @@ describe('ai prompts', () => {
   });
   it('extracts JSON wrapped in fences and prose', () => {
     expect(extractJson('Sure!\n```json\n{"tasks":[{"title":"x"}]}\n```')).toEqual({ tasks: [{ title: 'x' }] });
+  });
+});
+
+describe('tags and priority words', () => {
+  it('pulls #hashtags out of the title', () => {
+    expect(quickParse('Buy paint #home #Weekend-Project tomorrow', NOW)).toEqual({
+      title: 'Buy paint',
+      tags: ['home', 'weekend-project'],
+      due: '2026-12-06',
+    });
+  });
+  it('ignores # in the middle of words and numbers like #1', () => {
+    expect(quickParse('Fix C# build for issue #12', NOW)).toEqual({ title: 'Fix C# build for issue #12' });
+  });
+  it('accepts !high / !low', () => {
+    expect(quickParse('Taxes !high', NOW)).toMatchObject({ title: 'Taxes', priority: 1 });
+    expect(quickParse('Clean garage !low', NOW)).toMatchObject({ title: 'Clean garage', priority: 3 });
+  });
+  it('treats missing priority as medium', () => {
+    expect(localScore({}, NOW)).toBe(localScore({ priority: 2 }, NOW));
+  });
+});
+
+describe('notes text', () => {
+  it('converts plain text to paragraphs and back', () => {
+    const html = toEditorHtml('line one\n<b>two</b>');
+    expect(html).toBe('<p>line one</p><p>&lt;b&gt;two&lt;/b&gt;</p>');
+    expect(htmlToText(html)).toBe('line one\n<b>two</b>');
+  });
+  it('flattens lists', () => {
+    expect(htmlToText('<ul><li><p>milk</p></li><li><p>eggs #food</p></li></ul>')).toBe('• milk\n• eggs #food');
+    expect(findTags(htmlToText('<p>see #Vet and #vet</p>'))).toEqual(['vet']);
   });
 });

@@ -24,10 +24,11 @@ const schema = a
         spaceId: a.id().required(),
         parentId: a.id(),
         title: a.string().required(),
-        notes: a.string(),
+        notes: a.string(), // rich text (HTML from the notes editor)
+        tags: a.string().array(), // lowercase, no leading #
         done: a.boolean(),
         doneAt: a.datetime(),
-        priority: a.integer(), // 1 = highest ... 4 = none
+        priority: a.integer(), // 1 high, 2 medium (default), 3 low, 4 very low
         due: a.date(),
         durationMin: a.integer(),
         assignee: a.string(), // member email, or empty for anyone

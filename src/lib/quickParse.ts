@@ -1,23 +1,36 @@
 import { addDays, isoDate, weekdayIndex } from './dates';
+import { extractTags } from './tags';
 
 export interface QuickTask {
   title: string;
   due?: string;
   priority?: number;
   durationMin?: number;
+  tags?: string[];
 }
 
 /**
  * Free, local (no AI) quick-add parsing. Recognizes:
- *   p1..p4 or !1..!4  -> priority
+ *   #words            -> tags
+ *   p1..p4 or !1..!4  -> priority (1 high .. 4 very low)
+ *   !high !med !low   -> priority
  *   today / tomorrow / tmrw / mon..sun / next friday / YYYY-MM-DD -> due
  *   30m / 1h / 1.5h / 90min -> duration
  */
 export function quickParse(input: string, now = new Date()): QuickTask {
-  let text = ` ${input.trim()} `;
+  const tagged = extractTags(input);
+  let text = ` ${tagged.text} `;
   const out: QuickTask = { title: '' };
+  if (tagged.tags.length) out.tags = tagged.tags;
 
-  text = text.replace(/\s[p!]([1-4])(?=\s)/i, (_, p) => {
+  text = text.replace(/\s!(high|hi|med|medium|low|lo|verylow|vlow)(?=\s)/i, (_, w: string) => {
+    const k = w.toLowerCase();
+    out.priority = k.startsWith('h') ? 1 : k.startsWith('m') ? 2 : k.startsWith('v') ? 4 : 3;
+    return ' ';
+  });
+
+  text = text.replace(/\s[p!]([1-4])(?=\s)/i, (m: string, p: string) => {
+    if (out.priority) return m;
     out.priority = Number(p);
     return ' ';
   });
