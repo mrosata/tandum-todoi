@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Copy, LogOut, Plus, RefreshCw, Settings, Share2, Ticket, UserPlus, X } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, Copy, LogOut, Plus, RefreshCw, Settings, Share2, Ticket, UserPlus, X } from 'lucide-react';
+import { hasUnseenChanges } from '../docs/seen';
 import { client, createFamily, inviteLink, joinFamily, newInviteCode, type Me, type Space } from '../lib/data';
 import { familyMembers } from '../lib/people';
 import { Avatar } from './Comments';
@@ -44,6 +45,7 @@ export function FamilySwitcher({
     fn();
   };
   const sorted = [...spaces].sort((a, b) => a.name.localeCompare(b.name));
+  const whatsNew = hasUnseenChanges();
 
   return (
     <div className="switcher" ref={ref}>
@@ -56,7 +58,10 @@ export function FamilySwitcher({
       >
         <span className="switcher-family">{space.name}</span>
         <ChevronDown size={14} className="switcher-chev" />
-        <Avatar email={me.email} name={me.name || me.email} size={30} />
+        <span className="switcher-avatar">
+          <Avatar email={me.email} name={me.name || me.email} size={30} />
+          {whatsNew && <span className="switcher-dot" aria-label="What's new" />}
+        </span>
       </button>
       {open && (
         <div className="menu switcher-menu" role="menu">
@@ -96,6 +101,10 @@ export function FamilySwitcher({
             <Ticket size={16} /> Join with a code
           </button>
           <div className="menu-sep" />
+          <a role="menuitem" className="menu-link" href={whatsNew ? '/docs#changelog' : '/docs'}>
+            <BookOpen size={16} /> Guide & what's new
+            {whatsNew && <span className="new-pill">New</span>}
+          </a>
           <button role="menuitem" onClick={act(onSettings)}>
             <Settings size={16} /> Settings
           </button>

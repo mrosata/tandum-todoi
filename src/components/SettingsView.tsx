@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LogOut, UserPlus } from 'lucide-react';
+import { BookOpen, LogOut, UserPlus } from 'lucide-react';
 import { client, leaveFamily, setMyProfile, type Me, type Space } from '../lib/data';
 import { familyMembers } from '../lib/people';
 import { Avatar } from './Comments';
@@ -105,6 +105,17 @@ export function SettingsView({ me, space, spaces, settings, onSettings, onSwitch
       </div>
 
       <NotificationSettings push={push} onError={onError} />
+
+      <div className="card help-card">
+        <BookOpen size={20} />
+        <div>
+          <h3>Guide & what's new</h3>
+          <p className="muted">How everything in Tandem works, and a list of new features.</p>
+        </div>
+        <a className="button-link" href="/docs">
+          Open guide
+        </a>
+      </div>
 
       <div className="card">
         <h3>Scheduling (this device)</h3>

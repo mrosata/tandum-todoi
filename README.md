@@ -54,6 +54,11 @@ A DynamoDB stream on the Comment table triggers the `notify` function, which sen
 2. Each person: Settings → Notifications → Turn on. On iPhone/iPad this only works from the Home Screen app
    (iOS 16.4+).
 
+## Guide and changelog
+
+User docs are Markdown files in `src/docs/`, shown at `/docs` (public, no sign-in). New features get a guide
+update plus a dated line in `src/docs/changelog.md`; see `CLAUDE.md`.
+
 ## Sharing
 
 1. Both people sign up.

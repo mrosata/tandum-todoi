@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Authenticator } from '@aws-amplify/ui-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Authenticator, useAuthenticator } from '@aws-amplify/ui-react';
+import { AuthPage } from './components/AuthPage';
 import { fetchUserAttributes, getCurrentUser } from 'aws-amplify/auth';
 import '@aws-amplify/ui-react/styles.css';
 import { CalendarDays, Check, ListChecks, MessagesSquare, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
@@ -20,28 +21,29 @@ type Tab = 'tasks' | 'feed' | 'plan' | 'ask' | 'settings';
 const ACTIVE_KEY = 'tandem.activeSpace';
 const PENDING_JOIN_KEY = 'tandem.pendingJoin';
 
+const Docs = lazy(() => import('./components/Docs'));
+
 export default function App() {
+  // The guide is public, so it's reachable from the sign-in page.
+  if (location.pathname.replace(/\/+$/, '') === '/docs') {
+    return (
+      <Suspense fallback={<div className="loading">Loading guide…</div>}>
+        <Docs />
+      </Suspense>
+    );
+  }
   return (
-    <Authenticator
-      loginMechanisms={['email']}
-      signUpAttributes={['email']}
-      socialProviders={['google']}
-      components={{ Header: InviteBanner }}
-    >
-      {({ signOut }) => <Shell onSignOut={() => signOut?.()} />}
-    </Authenticator>
+    <Authenticator.Provider>
+      <Gate />
+    </Authenticator.Provider>
   );
 }
 
-/** Shown on the sign-in screen when someone arrived through an invite link. */
-function InviteBanner() {
-  if (!localStorage.getItem(PENDING_JOIN_KEY)) return null;
-  return (
-    <div className="invite-banner">
-      <strong>You've been invited to a family on Tandem.</strong>
-      <span>Sign in, or create an account, and you'll join it automatically.</span>
-    </div>
-  );
+function Gate() {
+  const { authStatus, signOut } = useAuthenticator((c) => [c.authStatus]);
+  if (authStatus === 'configuring') return <div className="loading">Loading…</div>;
+  if (authStatus !== 'authenticated') return <AuthPage invited={!!localStorage.getItem(PENDING_JOIN_KEY)} />;
+  return <Shell onSignOut={signOut} />;
 }
 
 function Shell({ onSignOut }: { onSignOut: () => void }) {
