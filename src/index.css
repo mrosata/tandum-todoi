@@ -1,4 +1,16 @@
-/* ---------- Tokens ---------- */
+/* ---------- Tokens ----------
+   Every color the app uses is a variable defined here, so a theme change is a change of values:
+     --bg, --surface, --surface-2, --hover   page and card backgrounds, from back to front
+     --ink, --ink-2, --muted, --faint          text, from strongest to weakest
+     --line, --line-strong                     borders
+     --primary / --primary-ink                 main buttons and their text
+     --accent / --accent-soft                  links, focus, "new" highlights
+     --ai / --ai-soft                          the ✨ AI buttons
+     --brand                                   Tandem green (logo, phone status bar)
+     --chrome-*                                header and tab bar
+     --p1..--p4                                priority colors
+   Light values are in :root; dark mode overrides the same names in the block below.
+   Components should use these variables rather than raw colors. */
 :root {
   --bg: #f7f7f8;
   --surface: #ffffff;
@@ -22,6 +34,14 @@
   --p3: #3b82f6;
   --p4: #a1a1aa;
   --brand: #2f6f5e;
+  /* App chrome: the header and tab bar (and the guide's top bar). Solid, so content scrolls cleanly under it. */
+  --chrome-bg: #ffffff;
+  --chrome-border: var(--line);
+  --chrome-ink: var(--ink);
+  --chrome-muted: var(--faint);
+  --chrome-active: var(--ink);
+  --chrome-active-icon: var(--ink);
+  --chrome-hover: var(--surface-2);
   --radius: 10px;
   --radius-sm: 6px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
@@ -60,6 +80,13 @@
     --primary: #3b9b80;
     --primary-ink: #ffffff;
     --brand: #2f6f5e;
+    --chrome-bg: #1f3631;
+    --chrome-border: #285549;
+    --chrome-ink: #eef3f2;
+    --chrome-muted: #a9bab5;
+    --chrome-active: #ffffff;
+    --chrome-active-icon: var(--accent);
+    --chrome-hover: rgb(255 255 255 / 0.07);
     --ai: #b9a4ff;
     --ai-soft: #2e2845;
     --danger: #ff8a80;
@@ -88,9 +115,8 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 header {
   position: sticky; top: 0; z-index: 5; margin: 0 -14px 12px; padding: calc(12px + env(safe-area-inset-top)) 18px 12px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: saturate(180%) blur(14px); -webkit-backdrop-filter: saturate(180%) blur(14px);
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  background: var(--chrome-bg); color: var(--chrome-ink);
+  border-bottom: 1px solid var(--chrome-border);
 }
 h1 { font-size: 1.15rem; margin: 0; font-weight: 650; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
 .logo {
@@ -328,16 +354,16 @@ input.check:checked, .days input[type='checkbox']:checked, label.inline input[ty
 
 .tabs {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: center; gap: 4px;
-  background: color-mix(in srgb, var(--surface) 85%, transparent);
-  backdrop-filter: saturate(180%) blur(14px); -webkit-backdrop-filter: saturate(180%) blur(14px);
-  border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: var(--chrome-bg);
+  border-top: 1px solid var(--chrome-border); padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
 }
 .tabs button {
   border: none; background: none; flex: 1; max-width: 140px; flex-direction: column; gap: 3px; min-height: 50px;
-  font-size: 0.7rem; font-weight: 560; color: var(--faint); border-radius: 8px;
+  font-size: 0.7rem; font-weight: 560; color: var(--chrome-muted); border-radius: 8px;
 }
-.tabs button:hover:not(:disabled) { background: none; color: var(--muted); }
-.tabs button.on { color: var(--ink); }
+.tabs button:hover:not(:disabled) { background: none; color: var(--chrome-active); }
+.tabs button.on { color: var(--chrome-active); }
+.tabs button.on svg { color: var(--chrome-active-icon); }
 .tabs button.on svg { stroke-width: 2.3; }
 
 /* ---------- Sign-in screen ---------- */
@@ -465,7 +491,7 @@ input.check.small { width: 16px; height: 16px; background-size: 10px; }
 .badge {
   position: absolute; top: -5px; left: 13px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px;
   background: var(--danger); color: white; font-size: 0.64rem; font-weight: 700; display: grid; place-items: center;
-  border: 2px solid var(--surface); line-height: 1;
+  border: 2px solid var(--chrome-bg); line-height: 1;
 }
 button.toast.notice { border: none; cursor: pointer; font-weight: 520; }
 button.toast.notice:hover:not(:disabled) { background: var(--primary); }
@@ -492,7 +518,7 @@ button.toast.notice:hover:not(:disabled) { background: var(--primary); }
 .switcher-btn {
   border-color: transparent; background: transparent; padding: 3px 3px 3px 10px; gap: 6px; border-radius: 99px; min-height: 38px;
 }
-.switcher-btn:hover:not(:disabled) { background: var(--surface); border-color: var(--line); }
+.switcher-btn:hover:not(:disabled) { background: var(--chrome-hover); border-color: var(--chrome-border); }
 .switcher-family { font-weight: 600; font-size: 0.86rem; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
 .switcher-chev { color: var(--muted); }
 .switcher-menu { left: auto; right: 0; min-width: 270px; max-width: calc(100vw - 24px); padding: 6px; }
@@ -606,7 +632,7 @@ button.toast.notice:hover:not(:disabled) { background: var(--primary); }
 
 /* ---------- Guide links in the app ---------- */
 .switcher-avatar { position: relative; display: inline-grid; }
-.switcher-dot { position: absolute; top: -1px; right: -1px; width: 10px; height: 10px; border-radius: 99px; background: var(--accent); border: 2px solid var(--bg); }
+.switcher-dot { position: absolute; top: -1px; right: -1px; width: 10px; height: 10px; border-radius: 99px; background: var(--accent); border: 2px solid var(--chrome-bg); }
 .menu a.menu-link {
   display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 6px 12px; border-radius: var(--radius-sm);
   color: inherit; text-decoration: none; font-size: 0.87rem; font-weight: 480;
@@ -628,11 +654,11 @@ a.button-link:hover { background: var(--hover); }
 .docs { min-height: 100dvh; background: var(--bg); }
 .docs-top {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: calc(10px + env(safe-area-inset-top)) 20px 10px; border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: saturate(180%) blur(14px); -webkit-backdrop-filter: saturate(180%) blur(14px);
+  padding: calc(10px + env(safe-area-inset-top)) 20px 10px; border-bottom: 1px solid var(--chrome-border);
+  background: var(--chrome-bg);
 }
-.docs-brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 1.05rem; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
-.docs-brand-sub { color: var(--muted); font-weight: 500; }
+.docs-brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 1.05rem; letter-spacing: -0.02em; color: var(--chrome-ink); text-decoration: none; }
+.docs-brand-sub { color: var(--chrome-muted); font-weight: 500; }
 .docs-open {
   background: var(--primary); color: var(--primary-ink); text-decoration: none; font-size: 0.85rem; font-weight: 560;
   padding: 7px 14px; border-radius: 99px;
@@ -773,21 +799,10 @@ a.button-link:hover { background: var(--hover); }
 .legal-foot a:hover { text-decoration: underline; }
 .brand-mark { display: block; flex: none; }
 
-/* ---------- Dark mode accents (after base rules so they win) ---------- */
+/* ---------- Dark mode extras ----------
+   Colors switch via the tokens in the dark :root block at the top. Only effects that aren't
+   a single color value belong here. */
 @media (prefers-color-scheme: dark) {
-  /* Brand-green glass on the header and tab bar, like the green phone bars around them. */
-  header, .docs-top {
-    background: color-mix(in srgb, var(--brand) 30%, color-mix(in srgb, var(--bg) 80%, transparent));
-    border-bottom-color: color-mix(in srgb, var(--brand) 55%, transparent);
-  }
-  .tabs {
-    background: color-mix(in srgb, var(--brand) 26%, color-mix(in srgb, var(--surface) 85%, transparent));
-    border-top-color: color-mix(in srgb, var(--brand) 55%, transparent);
-  }
-  .tabs button { color: #a9bab5; }
-  .tabs button.on { color: #ffffff; }
-  .tabs button.on svg { color: var(--accent); }
-  .switcher-btn:hover:not(:disabled) { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.1); }
+  /* A soft brand-green glow at the top of the page. */
   body { background: radial-gradient(1200px 600px at 50% -200px, rgb(47 111 94 / 0.22), transparent 70%) var(--bg) no-repeat; }
-  .app, .docs { background: transparent; }
 }

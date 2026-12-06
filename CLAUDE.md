@@ -27,3 +27,10 @@ Tandem should be deployable to new environments (one per git branch) with as few
 - Only real secrets live outside the repo, as Amplify Secrets for **All branches**. Public values (client IDs,
   VAPID public key) belong in the repo.
 - If something truly can't be automated, document the manual step in README → Environments.
+
+## Styling
+
+All colors are CSS variables ("tokens") defined at the top of `src/index.css`: light values in `:root`,
+dark values in the `prefers-color-scheme: dark` block right after it. To restyle, change token values; to add a
+themable color, add a token to both blocks. Components use tokens, not raw colors. Keep sticky bars solid
+(`--chrome-*`), not translucent.
