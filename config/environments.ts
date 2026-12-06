@@ -20,7 +20,9 @@ export interface EnvironmentConfig {
 }
 
 export const ENVIRONMENTS: Record<string, EnvironmentConfig> = {
-  main: { domain: 'tandem.rosata-panchanan.com', manageDomain: true, redirectToDomain: true },
+  // main's domain was connected in the Amplify console (Hosting → Custom domains), so it isn't
+  // created from code. New environments can use manageDomain: true.
+  main: { domain: 'tandem.rosata-panchanan.com', manageDomain: false, redirectToDomain: true },
   // Example test environment: push a "staging" branch and connect it in Amplify.
   // staging: { domain: 'staging.tandem.rosata-panchanan.com', manageDomain: true },
 };
