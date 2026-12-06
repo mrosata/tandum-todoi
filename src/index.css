@@ -8,6 +8,7 @@
      --ai / --ai-soft                          the ✨ AI buttons
      --brand                                   Tandem green (logo, phone status bar)
      --chrome-*                                header and tab bar
+     --select-chevron                          the caret drawn on every dropdown
      --p1..--p4                                priority colors
    Light values are in :root; dark mode overrides the same names in the block below.
    Components should use these variables rather than raw colors. */
@@ -42,6 +43,8 @@
   --chrome-active: var(--ink);
   --chrome-active-icon: var(--ink);
   --chrome-hover: var(--surface-2);
+  /* Dropdown caret (an image, since SVG data URIs can't read CSS variables). */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2371717a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
   --radius: 10px;
   --radius-sm: 6px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
@@ -87,6 +90,7 @@
     --chrome-active: #ffffff;
     --chrome-active-icon: var(--accent);
     --chrome-hover: rgb(255 255 255 / 0.07);
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239eaba8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
     --ai: #b9a4ff;
     --ai-soft: #2e2845;
     --danger: #ff8a80;
@@ -168,7 +172,19 @@ button.recording:hover:not(:disabled) { background: var(--danger); color: white;
 input, select, textarea {
   border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 7px 10px; min-height: 34px;
   background: var(--surface); width: 100%; font-size: 0.92rem; transition: border-color 0.12s, box-shadow 0.12s;
+  color: var(--ink); /* not the label's muted color when nested in a <label> */
 }
+/* Dropdowns: our own caret with consistent spacing, instead of each browser's native arrow. */
+select {
+  appearance: none; -webkit-appearance: none;
+  padding-right: 34px;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 14px;
+  cursor: pointer;
+}
+select[multiple], select[size]:not([size='1']) { background-image: none; padding-right: 10px; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
 textarea { resize: vertical; }
 label { display: flex; flex-direction: column; gap: 5px; font-size: 0.76rem; font-weight: 550; color: var(--muted); }
@@ -210,7 +226,7 @@ input.check:checked, .days input[type='checkbox']:checked, label.inline input[ty
 /* ---------- Toolbar & filters ---------- */
 .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0 10px; }
 .toolbar-right { display: flex; gap: 8px; }
-.toolbar-right select { width: auto; min-height: 32px; font-size: 0.85rem; padding: 4px 8px; }
+.toolbar-right select { width: auto; min-height: 32px; font-size: 0.85rem; padding: 4px 32px 4px 10px; background-position: right 10px center; }
 .segmented { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px; }
 .segmented button { border: none; background: none; padding: 4px 12px; min-height: 28px; border-radius: 6px; color: var(--muted); font-weight: 550; }
 .segmented button:hover:not(:disabled) { background: none; color: var(--ink); }
@@ -672,7 +688,7 @@ a.button-link:hover { background: var(--hover); }
 .docs-search input { padding-left: 32px; padding-right: 30px; border-radius: 8px; background: var(--surface); }
 .docs-search input::-webkit-search-cancel-button { display: none; }
 .docs-search-clear { position: absolute; right: 4px; border: none; background: none; width: 26px; height: 26px; min-height: 26px; padding: 0; color: var(--muted); }
-.docs-select { margin-top: 10px; background: var(--surface); }
+.docs-select { margin-top: 10px; background-color: var(--surface); }
 .docs-links { display: none; }
 @media (min-width: 880px) {
   .docs-select { display: none; }
