@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { client, newInviteCode, type Me, type Space } from '../lib/data';
+import { LogOut, UserPlus } from 'lucide-react';
+import { client, leaveFamily, setMyProfile, type Me, type Space } from '../lib/data';
+import { familyMembers } from '../lib/people';
+import { Avatar } from './Comments';
 import type { Settings } from '../lib/settings';
 import type { usePush } from '../lib/push';
 import { NotificationSettings } from './Notifications';
@@ -12,81 +15,93 @@ interface Props {
   onSettings: (s: Settings) => void;
   onSwitchSpace: (id: string) => void;
   onSignOut: () => void;
+  onInvite: () => void;
   push: ReturnType<typeof usePush>;
   onError: (m: string) => void;
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export function SettingsView({ me, space, spaces, settings, onSettings, onSwitchSpace, onSignOut, push, onError }: Props) {
-  const [code, setCode] = useState('');
-  const [joining, setJoining] = useState(false);
+export function SettingsView({ me, space, spaces, settings, onSettings, onSwitchSpace, onSignOut, onInvite, push, onError }: Props) {
+  const [leaving, setLeaving] = useState(false);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onSettings({ ...settings, [k]: v });
 
-  async function makeInvite() {
-    const { errors } = await client.models.Space.update({ id: space.id, inviteCode: newInviteCode() });
-    if (errors?.length) onError(errors[0].message);
-  }
-
-  async function join() {
-    setJoining(true);
+  async function leave() {
+    if (!confirm(`Leave "${space.name}"? You'll lose access to its tasks and comments until someone invites you again.`)) return;
+    setLeaving(true);
     try {
-      const { data, errors } = await client.mutations.joinSpace({ code, email: me.email });
-      if (errors?.length) throw new Error(errors[0].message);
-      setCode('');
-      if (data) onSwitchSpace(data);
+      await leaveFamily(space.id, me.email);
+      const next = spaces.find((s) => s.id !== space.id);
+      if (next) onSwitchSpace(next.id);
     } catch (e) {
       onError((e as Error).message);
     } finally {
-      setJoining(false);
+      setLeaving(false);
     }
   }
 
   return (
     <section className="settings">
       <div className="card">
-        <h3>Sharing</h3>
+        <h3>Family</h3>
         <label>
-          Space name
+          Family name
           <input
+            key={space.id}
             defaultValue={space.name}
+            maxLength={60}
             onBlur={(e) =>
               e.target.value.trim() &&
+              e.target.value.trim() !== space.name &&
               void client.models.Space.update({ id: space.id, name: e.target.value.trim() })
             }
           />
         </label>
-        <p className="muted">Members: {(space.memberEmails ?? []).filter(Boolean).join(', ') || me.email}</p>
-        {space.inviteCode ? (
-          <p>
-            Invite code: <code className="code">{space.inviteCode}</code>{' '}
-            <button className="link" onClick={() => void makeInvite()}>
-              New code
-            </button>
-            <br />
-            <span className="muted">The other person signs in, opens Settings, and enters this code.</span>
-          </p>
-        ) : (
-          <button onClick={() => void makeInvite()}>Create invite code</button>
-        )}
-        <div className="join">
-          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Have a code? Enter it" />
-          <button disabled={joining || code.trim().length < 6} onClick={() => void join()}>
-            {joining ? 'Joining…' : 'Join'}
+        <div className="menu-label">Members</div>
+        <ul className="member-list">
+          {familyMembers(space).map((m) => (
+            <li key={m.email}>
+              <Avatar email={m.email} name={m.name} size={26} />
+              <span>
+                {m.email === me.email ? `${m.name} (you)` : m.name}
+                <small>{m.email}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="task-actions">
+          <button className="primary" onClick={onInvite}>
+            <UserPlus size={15} /> Invite someone
           </button>
+          {spaces.length > 1 && (
+            <button className="danger ghost" disabled={leaving} onClick={() => void leave()}>
+              <LogOut size={15} /> {leaving ? 'Leaving…' : 'Leave family'}
+            </button>
+          )}
         </div>
-        {spaces.length > 1 && (
-          <label>
-            Active space
-            <select value={space.id} onChange={(e) => onSwitchSpace(e.target.value)}>
-              {spaces.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <p className="muted">
+          Families are private. Switch between them, create a new one, or join with a code from the menu under your picture at the
+          top.
+        </p>
+      </div>
+
+      <div className="card">
+        <h3>You</h3>
+        <label>
+          Your name
+          <input
+            defaultValue={me.name}
+            maxLength={60}
+            placeholder="How others see you in comments and mentions"
+            onBlur={(e) => {
+              const v = e.target.value.trim();
+              if (v && v !== me.name) {
+                void Promise.all(spaces.map((sp) => setMyProfile(sp, me.email, v))).catch((err) => onError(err.message));
+              }
+            }}
+          />
+        </label>
+        <p className="muted">Signed in as {me.email}</p>
       </div>
 
       <NotificationSettings push={push} onError={onError} />
@@ -140,8 +155,9 @@ export function SettingsView({ me, space, spaces, settings, onSettings, onSwitch
       </div>
 
       <div className="card">
-        <p className="muted">Signed in as {me.email}</p>
-        <button onClick={onSignOut}>Sign out</button>
+        <button onClick={onSignOut}>
+          <LogOut size={15} /> Sign out
+        </button>
       </div>
     </section>
   );

@@ -3,7 +3,9 @@ import { Authenticator } from '@aws-amplify/ui-react';
 import { fetchUserAttributes, getCurrentUser } from 'aws-amplify/auth';
 import '@aws-amplify/ui-react/styles.css';
 import { CalendarDays, Check, ListChecks, MessagesSquare, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
-import { client, displayName, useComments, useSpaces, useTasks, type Me } from './lib/data';
+import { createFamily, joinFamily, setMyProfile, useComments, useSpaces, useTasks, type Me } from './lib/data';
+import { memberName, parseProfiles } from './lib/people';
+import { CreateFamilyDialog, FamilySwitcher, InviteDialog, JoinFamilyDialog, type FamilyDialog } from './components/Family';
 import { ensureFeedBaseline, isUnread, useSeen } from './lib/seen';
 import { FeedView } from './components/FeedView';
 import { disablePush, usePush } from './lib/push';
@@ -16,12 +18,29 @@ import { SettingsView } from './components/SettingsView';
 
 type Tab = 'tasks' | 'feed' | 'plan' | 'ask' | 'settings';
 const ACTIVE_KEY = 'tandem.activeSpace';
+const PENDING_JOIN_KEY = 'tandem.pendingJoin';
 
 export default function App() {
   return (
-    <Authenticator loginMechanisms={['email']} signUpAttributes={['email']} socialProviders={['google']}>
+    <Authenticator
+      loginMechanisms={['email']}
+      signUpAttributes={['email']}
+      socialProviders={['google']}
+      components={{ Header: InviteBanner }}
+    >
       {({ signOut }) => <Shell onSignOut={() => signOut?.()} />}
     </Authenticator>
+  );
+}
+
+/** Shown on the sign-in screen when someone arrived through an invite link. */
+function InviteBanner() {
+  if (!localStorage.getItem(PENDING_JOIN_KEY)) return null;
+  return (
+    <div className="invite-banner">
+      <strong>You've been invited to a family on Tandem.</strong>
+      <span>Sign in, or create an account, and you'll join it automatically.</span>
+    </div>
   );
 }
 
@@ -39,18 +58,58 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
     void (async () => {
       const u = await getCurrentUser();
       const attrs = await fetchUserAttributes();
-      setMe({ owner: `${u.userId}::${u.username}`, email: (attrs.email ?? '').toLowerCase() });
+      setMe({
+        owner: `${u.userId}::${u.username}`,
+        email: (attrs.email ?? '').toLowerCase(),
+        name: (attrs.name ?? attrs.given_name ?? '').trim(),
+      });
     })();
   }, []);
 
-  // First sign-in: give the user their own space.
+  const [dialog, setDialog] = useState<FamilyDialog>(null);
+  const [joining, setJoining] = useState(() => !!localStorage.getItem(PENDING_JOIN_KEY));
+
+  // Arrived through an invite link: join that family first.
   useEffect(() => {
-    if (!me || !loaded || spaces.length || creating.current) return;
+    const code = localStorage.getItem(PENDING_JOIN_KEY);
+    if (!me || !code) return;
+    localStorage.removeItem(PENDING_JOIN_KEY);
+    joinFamily(code, me.email)
+      .then((id) => {
+        switchSpace(id);
+        setNotice('You joined the family 🎉');
+      })
+      .catch((e) => setError(`Couldn't join with that invite: ${(e as Error).message}`))
+      .finally(() => setJoining(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me]);
+
+  // First sign-in without an invite: give the user their own private family.
+  useEffect(() => {
+    if (!me || !loaded || joining || spaces.length || creating.current) return;
     creating.current = true;
-    void client.models.Space.create({ name: 'Home', members: [me.owner], memberEmails: [me.email] }).then(({ errors }) => {
-      if (errors?.length) setError(errors[0].message);
-    });
-  }, [me, loaded, spaces.length]);
+    const first = me.name.split(/\s+/)[0];
+    createFamily(me, first ? `${first}'s family` : 'Home').catch((e) => setError((e as Error).message));
+  }, [me, loaded, joining, spaces.length]);
+
+  // Use the name saved on any family (set in Settings) over the account name.
+  const savedName = useMemo(() => {
+    if (!me) return '';
+    for (const s of spaces) {
+      const n = parseProfiles(s)[me.email]?.name?.trim();
+      if (n) return n;
+    }
+    return '';
+  }, [spaces, me]);
+  const meNamed = useMemo(() => (me ? { ...me, name: savedName || me.name } : null), [me, savedName]);
+
+  // Make sure every family knows this person's name.
+  useEffect(() => {
+    if (!meNamed?.name) return;
+    for (const s of spaces) {
+      if (!parseProfiles(s)[meNamed.email]?.name) void setMyProfile(s, meNamed.email, meNamed.name).catch(() => {});
+    }
+  }, [spaces, meNamed]);
 
   const space = spaces.find((s) => s.id === activeId) ?? spaces[0];
   const tasks = useTasks(space?.id);
@@ -65,14 +124,12 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
     const params = new URLSearchParams(location.search);
     const fromUrl = params.get('task');
     if (fromUrl) {
-      setFocusId(fromUrl);
-      setTab('tasks');
+      openFromNotification(fromUrl, params.get('space'));
       history.replaceState(null, '', location.pathname);
     }
     const onMessage = (e: MessageEvent) => {
       if (e.data?.type === 'open-task' && typeof e.data.taskId === 'string') {
-        setFocusId(e.data.taskId);
-        setTab('tasks');
+        openFromNotification(e.data.taskId, typeof e.data.spaceId === 'string' ? e.data.spaceId : null);
       }
     };
     navigator.serviceWorker?.addEventListener('message', onMessage);
@@ -108,7 +165,10 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
       isUnread(newest, seen, me.email)
     ) {
       const task = tasks.find((t) => t.id === newest.taskId);
-      setNotice(`${displayName(newest.authorEmail)} commented${task ? ` on "${task.title}"` : ''}`);
+      const mentioned = (newest.mentions ?? []).some((m) => m?.toLowerCase() === me.email);
+      setNotice(
+        `${memberName(space, newest.authorEmail)} ${mentioned ? 'mentioned you' : 'commented'}${task ? ` on "${task.title}"` : ''}`,
+      );
     }
     lastCount.current = comments.length;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,7 +192,24 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
     setTab('tasks');
   }
 
-  if (!me || !space) return <div className="loading">Loading…</div>;
+  function openFromNotification(taskId: string, spaceId: string | null) {
+    if (spaceId) {
+      setActiveId(spaceId);
+      localStorage.setItem(ACTIVE_KEY, spaceId);
+    }
+    setFocusId(taskId);
+    setTab('tasks');
+  }
+
+  const signOut = () => {
+    // Stop this device getting the previous person's notifications.
+    void disablePush()
+      .catch(() => {})
+      .finally(onSignOut);
+  };
+
+  if (!meNamed || !space) return <div className="loading">{joining ? 'Joining your family…' : 'Loading…'}</div>;
+  const me2 = meNamed;
 
   return (
     <div className="app">
@@ -141,12 +218,43 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           <span className="logo" aria-hidden>
             <Check size={15} strokeWidth={3} />
           </span>
-          Tandem <span className="space-name">{space.name}</span>
+          Tandem
         </h1>
-        <span className="date-label">
-          {new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
-        </span>
+        <FamilySwitcher
+          me={me2}
+          space={space}
+          spaces={spaces}
+          onSwitch={switchSpace}
+          onDialog={setDialog}
+          onSettings={() => setTab('settings')}
+          onSignOut={signOut}
+        />
       </header>
+
+      {dialog === 'invite' && <InviteDialog space={space} onClose={() => setDialog(null)} onError={setError} />}
+      {dialog === 'create' && (
+        <CreateFamilyDialog
+          me={me2}
+          onClose={() => setDialog(null)}
+          onError={setError}
+          onCreated={(id) => {
+            setDialog(null);
+            switchSpace(id);
+          }}
+        />
+      )}
+      {dialog === 'join' && (
+        <JoinFamilyDialog
+          me={me2}
+          onClose={() => setDialog(null)}
+          onError={setError}
+          onJoined={(id) => {
+            setDialog(null);
+            switchSpace(id);
+            setNotice('You joined the family 🎉');
+          }}
+        />
+      )}
 
       <main>
         {tab === 'tasks' && (
@@ -156,7 +264,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
               tasks={tasks}
               comments={comments}
               space={space}
-              me={me}
+              me={me2}
               focusId={focusId}
               onFocusHandled={clearFocus}
               onError={setError}
@@ -168,7 +276,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             space={space}
             tasks={tasks}
             comments={comments}
-            me={me}
+            me={me2}
             push={push}
             onOpenTask={(id) => {
               setFocusId(id);
@@ -177,11 +285,11 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             onError={setError}
           />
         )}
-        {tab === 'plan' && <PlanView tasks={tasks} me={me} settings={settings} onError={setError} />}
+        {tab === 'plan' && <PlanView tasks={tasks} me={me2} settings={settings} onError={setError} />}
         {tab === 'ask' && <AskView tasks={tasks} onError={setError} />}
         {tab === 'settings' && (
           <SettingsView
-            me={me}
+            me={me2}
             space={space}
             spaces={spaces}
             settings={settings}
@@ -190,12 +298,8 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
               saveSettings(s);
             }}
             onSwitchSpace={switchSpace}
-            onSignOut={() => {
-              // Stop this device getting the previous person's notifications.
-              void disablePush()
-                .catch(() => {})
-                .finally(onSignOut);
-            }}
+            onSignOut={signOut}
+            onInvite={() => setDialog('invite')}
             push={push}
             onError={setError}
           />

@@ -15,6 +15,7 @@ export type TaskPatch = Partial<Omit<Task, 'id' | 'createdAt' | 'updatedAt'>>;
 export interface Me {
   owner: string; // "<sub>::<username>" — matches Amplify owner fields
   email: string;
+  name: string; // from the Google profile, or what they set in Settings
 }
 
 /** Live list of the spaces the user belongs to. */
@@ -58,7 +59,13 @@ export function useComments(spaceId: string | undefined): Comment[] {
   return comments;
 }
 
-export async function addComment(space: Space, taskId: string, body: string, authorEmail: string): Promise<void> {
+export async function addComment(
+  space: Space,
+  taskId: string,
+  body: string,
+  authorEmail: string,
+  mentions: string[] = [],
+): Promise<void> {
   const text = body.trim().slice(0, 2000);
   if (!text) return;
   const { errors } = await client.models.Comment.create({
@@ -66,6 +73,7 @@ export async function addComment(space: Space, taskId: string, body: string, aut
     taskId,
     body: text,
     authorEmail,
+    mentions,
     members: (space.members ?? []).filter((m): m is string => !!m),
   });
   if (errors?.length) throw new Error(errors[0].message);
@@ -74,6 +82,47 @@ export async function addComment(space: Space, taskId: string, body: string, aut
 export async function deleteComment(id: string): Promise<void> {
   const { errors } = await client.models.Comment.delete({ id });
   if (errors?.length) throw new Error(errors[0].message);
+}
+
+/** Saves the user's display name on a family so others see "Jess" rather than an email. */
+export async function setMyProfile(space: Space, email: string, name: string): Promise<void> {
+  let profiles: Record<string, { name?: string }> = {};
+  try {
+    const raw = space.profiles;
+    profiles = (typeof raw === 'string' ? JSON.parse(raw) : raw) ?? {};
+  } catch {
+    /* start fresh */
+  }
+  profiles[email] = { ...profiles[email], name: name.trim().slice(0, 60) };
+  const { errors } = await client.models.Space.update({ id: space.id, profiles: JSON.stringify(profiles) });
+  if (errors?.length) throw new Error(errors[0].message);
+}
+
+export async function createFamily(me: Me, name: string): Promise<string> {
+  const { data, errors } = await client.models.Space.create({
+    name: name.trim().slice(0, 60) || 'Family',
+    members: [me.owner],
+    memberEmails: [me.email],
+    profiles: JSON.stringify(me.name ? { [me.email]: { name: me.name } } : {}),
+  });
+  if (errors?.length || !data) throw new Error(errors?.[0]?.message ?? 'Could not create the family');
+  return data.id;
+}
+
+export async function joinFamily(code: string, email: string): Promise<string> {
+  const { data, errors } = await client.mutations.joinSpace({ code: code.trim().toUpperCase(), email });
+  if (errors?.length) throw new Error(errors[0].message);
+  if (!data) throw new Error('That invite code did not work');
+  return data;
+}
+
+export async function leaveFamily(spaceId: string, email: string): Promise<void> {
+  const { errors } = await client.mutations.leaveSpace({ spaceId, email });
+  if (errors?.length) throw new Error(errors[0].message);
+}
+
+export function inviteLink(code: string): string {
+  return `${location.origin}/?join=${encodeURIComponent(code)}`;
 }
 
 export function displayName(email: string | null | undefined): string {

@@ -76,7 +76,7 @@ export function FeedView({
                 ) : (
                   <span className="feed-task gone">Deleted task</span>
                 )}
-                <CommentItem c={c} me={me} unread={isUnread(c, snapshot, me.email)} onError={onError} />
+                <CommentItem c={c} space={space} me={me} unread={isUnread(c, snapshot, me.email)} onError={onError} />
                 {target && (
                   <div className="feed-reply">
                     {replyTo === c.id ? (

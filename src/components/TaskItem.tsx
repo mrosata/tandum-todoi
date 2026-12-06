@@ -199,7 +199,7 @@ export function TaskItem(props: Props) {
           <TagEditor tags={tags} suggestions={allTags} onChange={(next) => void save({ tags: next })} />
           <Subtasks parent={task} subtasks={subtasks} space={space} onError={onError} />
           <Suspense fallback={<div className="notes notes-loading" />}>
-            <NotesEditor value={task.notes} onSave={saveNotes} />
+            <NotesEditor value={task.notes} onSave={saveNotes} onError={onError} />
           </Suspense>
           <div className="fields">
             <label>

@@ -2,6 +2,7 @@ import { a, defineData, type ClientSchema } from '@aws-amplify/backend';
 import { aiFn } from '../functions/ai/resource';
 import { joinSpace } from '../functions/join-space/resource';
 import { notify } from '../functions/notify/resource';
+import { leaveSpace } from '../functions/leave-space/resource';
 
 /**
  * Sharing model: a Space (e.g. "Home") has a list of members. Every Task carries a copy of
@@ -16,6 +17,8 @@ const schema = a
         inviteCode: a.string(),
         members: a.string().array(),
         memberEmails: a.string().array(),
+        // { "<email>": { "name": "Jess" } } so members show by name rather than email.
+        profiles: a.json(),
       })
       .secondaryIndexes((index) => [index('inviteCode')])
       .authorization((allow) => [allow.ownersDefinedIn('members')]),
@@ -50,6 +53,7 @@ const schema = a
         taskId: a.id().required(),
         body: a.string().required(),
         authorEmail: a.string(),
+        mentions: a.string().array(), // emails of @mentioned members
         members: a.string().array(),
       })
       .secondaryIndexes((index) => [index('spaceId'), index('taskId')])
@@ -76,6 +80,13 @@ const schema = a
       .authorization((allow) => [allow.authenticated()])
       .handler(a.handler.function(joinSpace)),
 
+    leaveSpace: a
+      .mutation()
+      .arguments({ spaceId: a.id().required(), email: a.string() })
+      .returns(a.string())
+      .authorization((allow) => [allow.authenticated()])
+      .handler(a.handler.function(leaveSpace)),
+
     /** mode: parse | breakdown | prioritize | ask. input: JSON string. Returns JSON string. */
     ai: a
       .query()
@@ -84,7 +95,7 @@ const schema = a
       .authorization((allow) => [allow.authenticated()])
       .handler(a.handler.function(aiFn)),
   })
-  .authorization((allow) => [allow.resource(joinSpace), allow.resource(notify)]);
+  .authorization((allow) => [allow.resource(joinSpace), allow.resource(leaveSpace), allow.resource(notify)]);
 
 export type Schema = ClientSchema<typeof schema>;
 

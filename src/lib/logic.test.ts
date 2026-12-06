@@ -147,12 +147,44 @@ describe('push setup', () => {
   });
   it('builds a short notification from a comment', async () => {
     const { buildPayload } = await import('../../amplify/functions/notify/payload');
-    expect(buildPayload({ taskId: 'abc', body: 'Booked\n it!', authorEmail: 'jess@x.com' }, 'Plan party')).toEqual({
+    expect(buildPayload({ taskId: 'abc', spaceId: 's1', body: 'Booked\n it!', authorEmail: 'jess@x.com' }, 'Plan party')).toEqual({
       title: 'Jess on “Plan party”',
       body: 'Booked it!',
       tag: 'task-abc',
-      url: '/?task=abc',
+      url: '/?task=abc&space=s1',
       taskId: 'abc',
+      spaceId: 's1',
     });
+    expect(buildPayload({ taskId: 'abc', body: 'hi', authorEmail: 'jess@x.com' }, 'Plan party', true).title).toBe(
+      'Jess mentioned you on “Plan party”',
+    );
+  });
+});
+
+describe('mentions', () => {
+  const space = {
+    memberEmails: ['michael@x.com', 'jess.r@x.com', 'sam@x.com'],
+    profiles: JSON.stringify({ 'michael@x.com': { name: 'Michael Rosata' }, 'jess.r@x.com': { name: 'Jess' } }),
+  };
+  it('names members from profiles, falling back to the email', async () => {
+    const { familyMembers } = await import('./people');
+    expect(familyMembers(space).map((m) => [m.name, m.handle])).toEqual([
+      ['Michael Rosata', 'Michael'],
+      ['Jess', 'Jess'],
+      ['Sam', 'Sam'],
+    ]);
+  });
+  it('detects a mention being typed and suggests matches', async () => {
+    const { familyMembers, matchMembers, mentionQuery } = await import('./people');
+    expect(mentionQuery('hey @je')).toEqual({ query: 'je', start: 4 });
+    expect(mentionQuery('email me@x.com')).toBeNull();
+    expect(matchMembers(familyMembers(space), 'ros').map((m) => m.handle)).toEqual(['Michael']);
+  });
+  it('finds and splits mentions', async () => {
+    const { familyMembers, findMentions, splitMentions } = await import('./people');
+    const ms = familyMembers(space);
+    expect(findMentions('@Jess can you call? cc @sam', ms)).toEqual(['jess.r@x.com', 'sam@x.com']);
+    expect(findMentions('@Jessica', ms)).toEqual([]);
+    expect(splitMentions('ok @jess thanks', ms).map((p) => p.text)).toEqual(['ok ', '@Jess', ' thanks']);
   });
 });

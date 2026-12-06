@@ -4,6 +4,7 @@ import { generateClient } from 'aws-amplify/data';
 import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime';
 import { env } from '$amplify/env/join-space';
 import type { Schema } from '../../data/resource';
+import { syncMembers } from '../shared/syncMembers';
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env);
 Amplify.configure(resourceConfig, libraryOptions);
@@ -33,31 +34,7 @@ export const handler: Schema['joinSpace']['functionHandler'] = async (event) => 
     memberEmails: [...emails],
   });
 
-  // Copy the new member list onto every task in the space.
-  let nextToken: string | null | undefined;
-  do {
-    const page = await client.models.Task.listTaskBySpaceId(
-      { spaceId: space.id },
-      { limit: 500, nextToken },
-    );
-    await Promise.all(
-      page.data.map((t) => client.models.Task.update({ id: t.id, members: [...members] })),
-    );
-    nextToken = page.nextToken;
-  } while (nextToken);
-
-  // Same for comments, so the new member sees the conversation history.
-  let commentToken: string | null | undefined;
-  do {
-    const page = await client.models.Comment.listCommentBySpaceId(
-      { spaceId: space.id },
-      { limit: 500, nextToken: commentToken },
-    );
-    await Promise.all(
-      page.data.map((c) => client.models.Comment.update({ id: c.id, members: [...members] })),
-    );
-    commentToken = page.nextToken;
-  } while (nextToken);
+  await syncMembers(client, space.id, [...members]);
 
   return space.id;
 };

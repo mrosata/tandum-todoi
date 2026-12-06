@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { appendDictation, MicButton } from './Mic';
 import { callAi, compactTask, type Task } from '../lib/data';
 
 interface Msg {
@@ -18,6 +19,7 @@ export function AskView({ tasks, onError }: { tasks: Task[]; onError: (m: string
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const base = useRef('');
 
   async function ask(question: string) {
     if (!question.trim()) return;
@@ -71,6 +73,7 @@ export function AskView({ tasks, onError }: { tasks: Task[]; onError: (m: string
         }}
       >
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about your tasks…" />
+        <MicButton onStart={() => (base.current = q)} onText={(t) => setQ(appendDictation(base.current, t))} onError={onError} />
         <button className="ai" disabled={busy || !q.trim()}>
           <Sparkles size={14} /> Ask
         </button>

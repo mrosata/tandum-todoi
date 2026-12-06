@@ -20,6 +20,7 @@ interface CommentRow {
   taskId: string;
   body: string;
   authorEmail?: string | null;
+  mentions?: string[] | null;
   members?: string[] | null;
 }
 
@@ -40,13 +41,17 @@ export const handler: DynamoDBStreamHandler = async (event) => {
 async function notifyFor(c: CommentRow) {
   const author = (c.authorEmail ?? '').toLowerCase();
   const { data: task } = await client.models.Task.get({ id: c.taskId });
-  const payload = JSON.stringify(buildPayload(c, task?.title ?? null));
+  const title = task?.title ?? null;
+  const mentioned = new Set((c.mentions ?? []).map((m) => m.toLowerCase()));
+  const plain = JSON.stringify(buildPayload(c, title));
+  const forMention = JSON.stringify(buildPayload(c, title, true));
 
   const sends: Promise<void>[] = [];
   for (const owner of c.members ?? []) {
     const { data: devices } = await client.models.PushDevice.listPushDeviceByOwner({ owner });
     for (const d of devices) {
       if ((d.email ?? '').toLowerCase() === author) continue; // don't notify the writer
+      const payload = mentioned.has((d.email ?? '').toLowerCase()) ? forMention : plain;
       sends.push(send(d.id, { endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload));
     }
   }

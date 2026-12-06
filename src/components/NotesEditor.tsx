@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { HASHTAG } from '../lib/tags';
+import { MicButton } from './Mic';
 import { isEmptyHtml, toEditorHtml } from '../lib/richtext';
 
 /** Highlights #hashtags while typing. They become tags when the notes are saved. */
@@ -49,10 +50,11 @@ const HashtagHighlight = Extension.create({
 interface Props {
   value: string | null | undefined;
   onSave: (html: string) => void;
+  onError: (m: string) => void;
   placeholder?: string;
 }
 
-export default function NotesEditor({ value, onSave, placeholder = 'Add notes… use #tags, **bold**, - lists' }: Props) {
+export default function NotesEditor({ value, onSave, onError, placeholder = 'Add notes… use #tags, **bold**, - lists' }: Props) {
   // The last saved HTML, kept in refs so the blur handler never sees stale props.
   const [initial] = useState(() => toEditorHtml(value));
   const saved = useRef(initial);
@@ -82,13 +84,15 @@ export default function NotesEditor({ value, onSave, placeholder = 'Add notes…
 
   return (
     <div className="notes">
-      {editor && <Toolbar editor={editor} />}
+      {editor && <Toolbar editor={editor} onError={onError} />}
       <EditorContent editor={editor} />
     </div>
   );
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({ editor, onError }: { editor: Editor; onError: (m: string) => void }) {
+  // Dictation is inserted at the cursor; interim words are replaced as recognition refines them.
+  const dictation = useRef({ from: 0, length: 0 });
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -139,6 +143,27 @@ function Toolbar({ editor }: { editor: Editor }) {
         const url = window.prompt('Link URL');
         if (url?.trim()) chain().extendMarkRange('link').setLink({ href: url.trim() }).run();
       })}
+      <span className="grow" />
+      <MicButton
+        className="notes-mic"
+        size={15}
+        onError={onError}
+        onStart={() => {
+          const { from } = editor.state.selection;
+          const before = editor.state.doc.textBetween(Math.max(0, from - 1), from);
+          if (before && !/\s/.test(before)) editor.chain().focus().insertContentAt(from, ' ').run();
+          dictation.current = { from: editor.state.selection.from, length: 0 };
+        }}
+        onText={(t) => {
+          const d = dictation.current;
+          editor
+            .chain()
+            .focus()
+            .insertContentAt({ from: d.from, to: d.from + d.length }, t ? { type: 'text', text: t } : [])
+            .run();
+          d.length = t.length;
+        }}
+      />
     </div>
   );
 }
