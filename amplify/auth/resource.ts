@@ -1,18 +1,16 @@
 import { defineAuth, secret } from '@aws-amplify/backend';
+import { appUrls } from '../../config/environments';
 
 /**
  * Email + password, or "Sign in with Google" (Cognito federation).
  * Secrets GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set in the Amplify console
  * (Hosting → Secrets) before deploying.
  *
- * Callback URLs must match where the app is served. Add a custom domain here if you add one.
+ * Callback URLs come from config/environments.ts.
  */
-/** Every address the app is served from. Google sign-in returns to whichever one you started on. */
-const APP_URLS = [
-  'http://localhost:5173/',
-  'https://main.diiq2fksfv83c.amplifyapp.com/',
-  'https://tandem.rosata-panchanan.com/',
-];
+// Sign-in may return to any address this environment is served from. Amplify's build sets
+// AWS_APP_ID and AWS_BRANCH; in a local sandbox only localhost applies.
+const APP_URLS = appUrls(process.env.AWS_APP_ID, process.env.AWS_BRANCH);
 
 export const auth = defineAuth({
   loginWith: {

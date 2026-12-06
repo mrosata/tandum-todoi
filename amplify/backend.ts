@@ -2,6 +2,8 @@ import { defineBackend } from '@aws-amplify/backend';
 import { Stack } from 'aws-cdk-lib';
 import { Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { EventSourceMapping, StartingPosition } from 'aws-cdk-lib/aws-lambda';
+import { CfnDomain } from 'aws-cdk-lib/aws-amplify';
+import { environmentFor } from '../config/environments';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { aiFn } from './functions/ai/resource';
@@ -42,3 +44,19 @@ const mapping = new EventSourceMapping(stack, 'NotifyCommentMapping', {
   retryAttempts: 2,
 });
 mapping.node.addDependency(streamPolicy);
+
+// Custom domain for this environment (config/environments.ts). Only in Amplify's build, where
+// AWS_APP_ID/AWS_BRANCH are set, never in a local sandbox. With the Route 53 zone in this account,
+// Amplify issues the certificate and creates the DNS records itself.
+const appId = process.env.AWS_APP_ID;
+const branch = process.env.AWS_BRANCH;
+const env = environmentFor(branch);
+if (appId && branch && env.domain && env.manageDomain) {
+  new CfnDomain(backend.createStack('hosting'), 'CustomDomain', {
+    appId,
+    domainName: env.domain,
+    subDomainSettings: [{ prefix: '', branchName: branch }],
+    enableAutoSubDomain: false,
+    certificateSettings: { certificateType: 'AMPLIFY_MANAGED' },
+  });
+}

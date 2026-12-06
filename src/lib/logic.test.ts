@@ -188,3 +188,17 @@ describe('mentions', () => {
     expect(splitMentions('ok @jess thanks', ms).map((p) => p.text)).toEqual(['ok ', '@Jess', ' thanks']);
   });
 });
+
+describe('environments', () => {
+  it('derives each environment’s sign-in URLs from config', async () => {
+    const { appUrls, defaultUrl } = await import('../../config/environments');
+    expect(defaultUrl('d123', 'feature/new-thing')).toBe('https://feature-new-thing.d123.amplifyapp.com/');
+    expect(appUrls('diiq2fksfv83c', 'main')).toEqual([
+      'http://localhost:5173/',
+      'https://main.diiq2fksfv83c.amplifyapp.com/',
+      'https://tandem.rosata-panchanan.com/',
+    ]);
+    expect(appUrls('diiq2fksfv83c', 'staging')).toEqual(['http://localhost:5173/', 'https://staging.diiq2fksfv83c.amplifyapp.com/']);
+    expect(appUrls(undefined, undefined)).toEqual(['http://localhost:5173/']);
+  });
+});

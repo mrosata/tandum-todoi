@@ -54,17 +54,30 @@ A DynamoDB stream on the Comment table triggers the `notify` function, which sen
 2. Each person: Settings → Notifications → Turn on. On iPhone/iPad this only works from the Home Screen app
    (iOS 16.4+).
 
-## Custom domain (tandem.rosata-panchanan.com)
+## Environments
 
-1. Amplify → Hosting → Custom domains → Add domain → enter `tandem.rosata-panchanan.com` (Route 53 zone in this
-   account) → map it to `main`. Amplify creates the certificate and DNS records. Don't add the root domain;
-   another app uses it.
-2. Google OAuth client → Authorized JavaScript origins → add `https://tandem.rosata-panchanan.com`
-   (needed for Connect Google Calendar).
-3. Once the domain shows Available, set env var `VITE_CANONICAL_ORIGIN=https://tandem.rosata-panchanan.com`
-   and redeploy, so the old amplifyapp.com address forwards there.
+Each environment is a **git branch** connected in Amplify Hosting (`main` is production). Its settings live in
+[`config/environments.ts`](config/environments.ts), so as little as possible is configured by hand:
 
-Sign-in callback URLs for the domain are already in `amplify/auth/resource.ts`.
+| What | Where it comes from |
+| --- | --- |
+| Backend (data, auth, functions) | Deployed per branch by `amplify.yml` (`ampx pipeline-deploy`) |
+| Sign-in callback/logout URLs | Derived from the branch, app ID and `domain` in the config |
+| Custom domain + certificate + DNS | Created on deploy when `domain` and `manageDomain` are set (Route 53 zone in this account) |
+| Forwarding amplifyapp.com → custom domain | `redirectToDomain`; only once the domain responds |
+| Google Calendar client ID | `GOOGLE_CLIENT_ID` in the config (public) |
+| Secrets (Google client secret, VAPID key) | Amplify Secrets set for **All branches**, so new branches inherit them |
+
+**Add a test environment**
+
+1. Add an entry to `ENVIRONMENTS` (optional; without one it uses the default amplifyapp.com address), commit,
+   and push a branch with that name.
+2. Amplify → **Add branch** → pick it. (Or turn on branch auto-detection for a pattern such as `env/*` once.)
+3. Google sign-in only: in the Google OAuth client, add the new environment's Cognito domain
+   `https://<cognito-domain>/oauth2/idpresponse` as a redirect URI, and its site address as a JavaScript origin.
+   Google doesn't allow wildcards, so this is the one per-environment step outside the repo.
+
+Deleting the branch in Amplify removes its backend and custom domain.
 
 ## Guide and changelog
 

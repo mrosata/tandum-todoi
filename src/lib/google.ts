@@ -4,7 +4,8 @@
  */
 import type { Interval } from './scheduler';
 
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+// From config/environments.ts (GOOGLE_CLIENT_ID) or the VITE_GOOGLE_CLIENT_ID env var at build time.
+const CLIENT_ID = __TANDEM_ENV__.googleClientId || undefined;
 // Read events (to find busy time) and write the task events this app creates.
 const SCOPES = 'https://www.googleapis.com/auth/calendar.events';
 const TOKEN_KEY = 'tandem.gtoken';
@@ -66,7 +67,7 @@ export const hasGoogleToken = (): boolean => !!storedToken();
 export async function connectGoogle(): Promise<string> {
   const existing = storedToken();
   if (existing) return existing;
-  if (!CLIENT_ID) throw new Error('VITE_GOOGLE_CLIENT_ID is not set');
+  if (!CLIENT_ID) throw new Error('Google Calendar is not configured (GOOGLE_CLIENT_ID in config/environments.ts)');
   const google = await loadGis();
   return new Promise((resolve, reject) => {
     const client = google.accounts.oauth2.initTokenClient({

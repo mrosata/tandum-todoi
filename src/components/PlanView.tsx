@@ -182,7 +182,7 @@ export function PlanView({ tasks, me, settings, onError }: Props) {
             <button onClick={() => void connect()}>Connect Google Calendar</button>
           )
         ) : (
-          <p className="muted">Google Calendar isn't configured yet (set VITE_GOOGLE_CLIENT_ID). Planning uses work hours only.</p>
+          <p className="muted">Google Calendar isn't set up for this site yet. Planning uses work hours only.</p>
         )}
         <label className="inline">
           <input type="checkbox" checked={reschedule} onChange={(e) => setReschedule(e.target.checked)} /> Also move tasks

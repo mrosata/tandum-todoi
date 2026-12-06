@@ -16,3 +16,14 @@ When a change adds or changes something a user would want to know about:
 
 The first `##` heading in the changelog drives the "What's new" dot in the app, so new dated
 entries automatically surface to users.
+
+## Keep configuration in the repo
+
+Tandem should be deployable to new environments (one per git branch) with as few console steps as possible.
+
+- Per-environment settings (custom domain, forwarding, public IDs) go in `config/environments.ts`.
+  Don't hard-code the Amplify app ID or a branch URL elsewhere.
+- Infrastructure goes in `amplify/` (CDK), not console settings, wherever Amplify allows it.
+- Only real secrets live outside the repo, as Amplify Secrets for **All branches**. Public values (client IDs,
+  VAPID public key) belong in the repo.
+- If something truly can't be automated, document the manual step in README → Environments.

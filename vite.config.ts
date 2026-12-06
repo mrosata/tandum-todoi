@@ -2,8 +2,18 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { environmentFor, GOOGLE_CLIENT_ID } from './config/environments.ts';
+
+// Amplify's build sets AWS_BRANCH; settings for that environment come from config/environments.ts.
+const env = environmentFor(process.env.AWS_BRANCH);
 
 export default defineConfig({
+  define: {
+    __TANDEM_ENV__: JSON.stringify({
+      canonicalOrigin: env.domain && env.redirectToDomain ? `https://${env.domain}` : '',
+      googleClientId: GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '',
+    }),
+  },
   plugins: [
     react(),
     VitePWA({

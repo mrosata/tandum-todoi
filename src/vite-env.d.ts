@@ -3,5 +3,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_GOOGLE_CLIENT_ID?: string;
-  readonly VITE_CANONICAL_ORIGIN?: string;
 }
+
+/** Per-environment settings baked in at build time from config/environments.ts (see vite.config.ts). */
+declare const __TANDEM_ENV__: { canonicalOrigin: string; googleClientId: string };
