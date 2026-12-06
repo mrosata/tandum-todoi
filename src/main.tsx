@@ -7,6 +7,13 @@ import outputs from '../amplify_outputs.json';
 import App from './App';
 import './index.css';
 
+// Once a custom domain is live, set VITE_CANONICAL_ORIGIN (e.g. https://tandem.rosata-panchanan.com)
+// in Amplify so visits to the old amplifyapp.com address move over, keeping the path (invite links too).
+const canonical = import.meta.env.VITE_CANONICAL_ORIGIN;
+if (canonical && location.hostname.endsWith('.amplifyapp.com') && !canonical.includes(location.hostname)) {
+  location.replace(canonical.replace(/\/$/, '') + location.pathname + location.search + location.hash);
+}
+
 Amplify.configure(outputs);
 
 // Invite links look like /?join=CODE. Remember the code through sign-up (and the Google

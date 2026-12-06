@@ -54,6 +54,18 @@ A DynamoDB stream on the Comment table triggers the `notify` function, which sen
 2. Each person: Settings → Notifications → Turn on. On iPhone/iPad this only works from the Home Screen app
    (iOS 16.4+).
 
+## Custom domain (tandem.rosata-panchanan.com)
+
+1. Amplify → Hosting → Custom domains → Add domain → enter `tandem.rosata-panchanan.com` (Route 53 zone in this
+   account) → map it to `main`. Amplify creates the certificate and DNS records. Don't add the root domain;
+   another app uses it.
+2. Google OAuth client → Authorized JavaScript origins → add `https://tandem.rosata-panchanan.com`
+   (needed for Connect Google Calendar).
+3. Once the domain shows Available, set env var `VITE_CANONICAL_ORIGIN=https://tandem.rosata-panchanan.com`
+   and redeploy, so the old amplifyapp.com address forwards there.
+
+Sign-in callback URLs for the domain are already in `amplify/auth/resource.ts`.
+
 ## Guide and changelog
 
 User docs are Markdown files in `src/docs/`, shown at `/docs` (public, no sign-in). New features get a guide

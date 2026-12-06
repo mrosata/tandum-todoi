@@ -7,6 +7,13 @@ import { defineAuth, secret } from '@aws-amplify/backend';
  *
  * Callback URLs must match where the app is served. Add a custom domain here if you add one.
  */
+/** Every address the app is served from. Google sign-in returns to whichever one you started on. */
+const APP_URLS = [
+  'http://localhost:5173/',
+  'https://main.diiq2fksfv83c.amplifyapp.com/',
+  'https://tandem.rosata-panchanan.com/',
+];
+
 export const auth = defineAuth({
   loginWith: {
     email: true,
@@ -21,8 +28,8 @@ export const auth = defineAuth({
           fullname: 'name',
         },
       },
-      callbackUrls: ['http://localhost:5173/', 'https://main.diiq2fksfv83c.amplifyapp.com/'],
-      logoutUrls: ['http://localhost:5173/', 'https://main.diiq2fksfv83c.amplifyapp.com/'],
+      callbackUrls: APP_URLS,
+      logoutUrls: APP_URLS,
     },
   },
 });
