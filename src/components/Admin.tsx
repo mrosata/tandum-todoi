@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchUserAttributes } from 'aws-amplify/auth';
 import { ArrowLeft, ChevronRight, RefreshCw, RotateCcw, ShieldCheck, Trash2, X } from 'lucide-react';
 import { client, type Comment, type Space, type Task } from '../lib/data';
-import { useIsAdmin } from '../lib/admin';
+import { ADMIN_GROUP, checkAdmin, useIsAdmin, type AdminCheck } from '../lib/admin';
 import { memberName } from '../lib/people';
 import { htmlToText } from '../lib/richtext';
 import { friendlyDue } from '../lib/dates';
@@ -140,10 +140,7 @@ export default function AdminConsole() {
     return (
       <div className="admin">
         <BackLink />
-        <div className="card">
-          <h3>Admins only</h3>
-          <p className="muted">This account doesn't have admin access. If it should, sign out and back in to refresh your access.</p>
-        </div>
+        <NotAdmin />
       </div>
     );
   }
@@ -215,6 +212,64 @@ export default function AdminConsole() {
           })}
           {!spaces.length && !loading && <li className="muted">No families yet.</li>}
         </ul>
+      )}
+    </div>
+  );
+}
+
+/** Explains why this account isn't an admin (yet), and lets it fetch fresh tokens. */
+function NotAdmin() {
+  const [check, setCheck] = useState<AdminCheck | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const run = useCallback(async (refresh: boolean) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const c = await checkAdmin(refresh);
+      setCheck(c);
+      if (c.accessGroups.includes(ADMIN_GROUP)) location.reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void run(false);
+  }, [run]);
+
+  const inIdOnly = !!check && check.idGroups.includes(ADMIN_GROUP) && !check.accessGroups.includes(ADMIN_GROUP);
+  return (
+    <div className="card">
+      <h3>Admins only</h3>
+      <p className="muted">
+        {inIdOnly
+          ? "You've been added as an admin. Refresh access once more to finish."
+          : "This account doesn't have admin access yet. If it should, refresh access. It may take two refreshes."}
+      </p>
+      {check && (
+        <ul className="admin-members">
+          <li>
+            Signed in as <strong>{check.email || 'unknown'}</strong> ({check.emailVerified ? 'verified' : 'not verified'})
+          </li>
+          <li>Groups in access token: {check.accessGroups.join(', ') || 'none'}</li>
+          <li>Groups in ID token: {check.idGroups.join(', ') || 'none'}</li>
+        </ul>
+      )}
+      {err && <div className="admin-error">{err}</div>}
+      <span className="admin-actions">
+        <button className="primary" disabled={busy} onClick={() => void run(true)}>
+          <RefreshCw size={14} /> {busy ? 'Refreshing…' : 'Refresh access'}
+        </button>
+      </span>
+      {check && !check.idGroups.includes(ADMIN_GROUP) && (
+        <p className="muted">
+          If the groups stay empty after two refreshes, check that this email is in the ADMIN_EMAILS secret, and look at the
+          admin-claims function's logs in CloudWatch.
+        </p>
       )}
     </div>
   );

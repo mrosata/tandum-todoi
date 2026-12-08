@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Authenticator, useAuthenticator } from '@aws-amplify/ui-react';
 import { AuthPage } from './components/AuthPage';
-import { fetchUserAttributes, getCurrentUser } from 'aws-amplify/auth';
+import { fetchUserAttributes, getCurrentUser, signOut as amplifySignOut } from 'aws-amplify/auth';
 import { Hub } from 'aws-amplify/utils';
 import '@aws-amplify/ui-react/styles.css';
 import { CalendarDays, ListChecks, MessagesSquare, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
@@ -75,8 +75,19 @@ export default function App() {
 }
 
 function Gate() {
-  const { authStatus, signOut } = useAuthenticator((c) => [c.authStatus]);
+  const { authStatus } = useAuthenticator((c) => [c.authStatus]);
   const signInError = useRedirectError();
+  const [signingOut, setSigningOut] = useState(false);
+  // Show it's happening at once, then always end on the start page, whether or not Cognito's
+  // logout redirect (used for Google accounts) takes over first.
+  const signOutNow = (before: Promise<unknown>) => {
+    setSigningOut(true);
+    void before
+      .catch(() => {})
+      .then(() => amplifySignOut())
+      .catch((e) => console.error('sign out', e))
+      .finally(() => location.assign('/'));
+  };
   if (signInError && authStatus !== 'authenticated') {
     return (
       <div className="loading">
@@ -92,6 +103,7 @@ function Gate() {
   }
   if (authStatus === 'configuring') return <div className="loading">Loading…</div>;
   if (authStatus !== 'authenticated') return <AuthPage invited={!!localStorage.getItem(PENDING_JOIN_KEY)} />;
+  if (signingOut) return <div className="loading">Signing out…</div>;
   if (location.pathname.replace(/\/+$/, '') === '/admin') {
     return (
       <Suspense fallback={<div className="loading">Loading admin console…</div>}>
@@ -99,10 +111,10 @@ function Gate() {
       </Suspense>
     );
   }
-  return <Shell onSignOut={signOut} />;
+  return <Shell onSignOut={signOutNow} />;
 }
 
-function Shell({ onSignOut }: { onSignOut: () => void }) {
+function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void }) {
   const [me, setMe] = useState<Me | null>(null);
   const [tab, setTab] = useState<Tab>('tasks');
   const [error, setError] = useState<string | null>(null);
@@ -260,10 +272,8 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   }
 
   const signOut = () => {
-    // Stop this device getting the previous person's notifications.
-    void disablePush()
-      .catch(() => {})
-      .finally(onSignOut);
+    // Stop this device getting the previous person's notifications, but don't hold up signing out for long.
+    onSignOut(Promise.race([disablePush().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]));
   };
 
   if (!meNamed || !space) return <div className="loading">{joining ? 'Joining your family…' : 'Loading…'}</div>;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BookOpen, Check, ChevronDown, Copy, LogOut, Plus, RefreshCw, Settings, Share2, Ticket, UserPlus, X } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, Copy, LogOut, Plus, RefreshCw, Settings, Share2, ShieldCheck, Ticket, UserPlus, X } from 'lucide-react';
+import { useIsAdmin } from '../lib/admin';
 import { hasUnseenChanges } from '../docs/seen';
 import { client, createFamily, inviteLink, joinFamily, newInviteCode, type Me, type Space } from '../lib/data';
 import { familyMembers } from '../lib/people';
@@ -28,6 +29,7 @@ export function FamilySwitcher({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const admin = useIsAdmin();
 
   useEffect(() => {
     if (!open) return;
@@ -113,6 +115,11 @@ export function FamilySwitcher({
             <BookOpen size={16} /> Guide & what's new
             {whatsNew && <span className="new-pill">New</span>}
           </a>
+          {admin && (
+            <a role="menuitem" className="menu-link" href="/admin">
+              <ShieldCheck size={16} /> Admin console
+            </a>
+          )}
           <button role="menuitem" onClick={act(onSettings)}>
             <Settings size={16} /> Settings
           </button>
