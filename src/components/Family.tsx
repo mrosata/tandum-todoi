@@ -27,6 +27,7 @@ export function FamilySwitcher({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -38,6 +39,11 @@ export function FamilySwitcher({
       document.removeEventListener('pointerdown', close);
       document.removeEventListener('keydown', esc);
     };
+  }, [open]);
+
+  // A long family list scrolls on its own; start it at the family you're in.
+  useEffect(() => {
+    if (open) listRef.current?.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [open]);
 
   const act = (fn: () => void) => () => {
@@ -73,23 +79,25 @@ export function FamilySwitcher({
             </div>
           </div>
           <div className="menu-label">Families</div>
-          {sorted.map((s) => {
-            const count = (s.memberEmails ?? []).filter(Boolean).length;
-            return (
-              <button key={s.id} role="menuitemradio" aria-checked={s.id === space.id} onClick={act(() => onSwitch(s.id))}>
-                <span className="family-dot" aria-hidden>
-                  {s.name.charAt(0).toUpperCase()}
-                </span>
-                <span className="family-name">
-                  {s.name}
-                  <small>
-                    {count} member{count === 1 ? '' : 's'}
-                  </small>
-                </span>
-                {s.id === space.id && <Check size={15} className="menu-check" />}
-              </button>
-            );
-          })}
+          <div className="family-list" ref={listRef}>
+            {sorted.map((s) => {
+              const count = (s.memberEmails ?? []).filter(Boolean).length;
+              return (
+                <button key={s.id} role="menuitemradio" aria-checked={s.id === space.id} onClick={act(() => onSwitch(s.id))}>
+                  <span className="family-dot" aria-hidden>
+                    {s.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="family-name">
+                    {s.name}
+                    <small>
+                      {count} member{count === 1 ? '' : 's'}
+                    </small>
+                  </span>
+                  {s.id === space.id && <Check size={15} className="menu-check" />}
+                </button>
+              );
+            })}
+          </div>
           <div className="menu-sep" />
           <button role="menuitem" onClick={act(() => onDialog('invite'))}>
             <UserPlus size={16} /> Invite to {space.name}

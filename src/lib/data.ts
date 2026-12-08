@@ -19,23 +19,28 @@ export interface Me {
   name: string; // from the Google profile, or what they set in Settings
 }
 
+/** Whether a family lists this person, by account ID (either stored form) or by verified email. */
+export function belongsTo(space: Pick<Space, 'members' | 'memberEmails'>, owner: string, email: string): boolean {
+  return isMember(space.members, owner) || (!!email && (space.memberEmails ?? []).includes(email));
+}
+
 /**
  * Live list of the spaces the user belongs to. Admins can read every family, so the list is
- * narrowed to the ones `owner` is a member of; until `owner` is known it stays empty.
+ * narrowed to the ones this person is in; until `owner` is known it stays empty.
  */
-export function useSpaces(owner: string | undefined): { spaces: Space[]; loaded: boolean } {
+export function useSpaces(owner: string | undefined, email: string | undefined): { spaces: Space[]; loaded: boolean } {
   const [state, setState] = useState<{ spaces: Space[]; loaded: boolean }>({ spaces: [], loaded: false });
   useEffect(() => {
     if (!owner) return;
     const sub = client.models.Space.observeQuery().subscribe({
       next: ({ items, isSynced }) => {
-        const mine = items.filter((s) => isMember(s.members, owner));
+        const mine = items.filter((s) => belongsTo(s, owner, email ?? ''));
         setState({ spaces: mine, loaded: isSynced || mine.length > 0 });
       },
       error: (e) => console.error(e),
     });
     return () => sub.unsubscribe();
-  }, [owner]);
+  }, [owner, email]);
   return state;
 }
 

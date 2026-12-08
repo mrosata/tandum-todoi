@@ -272,6 +272,14 @@ describe('admins and soft deletes', () => {
     expect(isMember(['abc-123::google_117'], me)).toBe(true);
     expect(isMember(['google_999', null], me)).toBe(false);
   });
+  it('finds your families by account ID or by email', async () => {
+    const { belongsTo } = await import('./data');
+    const me = 'abc-123::google_117';
+    expect(belongsTo({ members: ['google_117'], memberEmails: [] }, me, 'm@x.com')).toBe(true);
+    expect(belongsTo({ members: ['someone-else'], memberEmails: ['m@x.com'] }, me, 'm@x.com')).toBe(true);
+    expect(belongsTo({ members: ['someone-else'], memberEmails: ['p@x.com'] }, me, 'm@x.com')).toBe(false);
+    expect(belongsTo({ members: ['someone-else'], memberEmails: ['m@x.com'] }, me, '')).toBe(false);
+  });
   it('lets members and admins change a row, and nobody else', async () => {
     const { canChange } = await import('../../amplify/functions/trash/plan');
     expect(canChange(['u1::x', 'u2::y'], 'u1::x', false)).toBe(true);

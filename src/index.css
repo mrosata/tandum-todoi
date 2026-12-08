@@ -546,7 +546,20 @@ button.toast.notice:hover:not(:disabled) { background: var(--primary); }
 .switcher-btn:hover:not(:disabled) { background: var(--chrome-hover); border-color: var(--chrome-border); }
 .switcher-family { font-weight: 600; font-size: 0.86rem; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
 .switcher-chev { color: var(--muted); }
-.switcher-menu { left: auto; right: 0; min-width: 270px; max-width: calc(100vw - 24px); padding: 6px; }
+.switcher-menu {
+  left: auto; right: 0; min-width: 270px; max-width: calc(100vw - 24px); padding: 6px;
+  /* Never taller than the screen below the header, so Settings and Sign out stay reachable. */
+  max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain;
+}
+/* Families scroll in their own area: about five and a half rows show, and the cut-off row hints at more. */
+.family-list {
+  display: flex; flex-direction: column; flex-shrink: 0;
+  max-height: min(15rem, 40dvh); overflow-y: auto; overscroll-behavior: contain;
+}
+.switcher-menu, .family-list { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.switcher-menu::-webkit-scrollbar, .family-list::-webkit-scrollbar { width: 6px; }
+.switcher-menu::-webkit-scrollbar-track, .family-list::-webkit-scrollbar-track { background: transparent; }
+.switcher-menu::-webkit-scrollbar-thumb, .family-list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
 .switcher-me { display: flex; gap: 10px; align-items: center; padding: 8px 8px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .switcher-me div { display: flex; flex-direction: column; min-width: 0; }
 .switcher-me strong { font-size: 0.92rem; }
@@ -856,3 +869,5 @@ a.button-link:hover { background: var(--hover); }
 .admin-deleted { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .chip.deleted { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); background: color-mix(in srgb, var(--danger) 8%, transparent); }
 .struck { text-decoration: line-through; color: var(--muted); }
+.sign-in-error { max-width: 360px; text-align: left; }
+.sign-in-error p { word-break: break-word; }

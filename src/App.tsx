@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Authenticator, useAuthenticator } from '@aws-amplify/ui-react';
 import { AuthPage } from './components/AuthPage';
 import { fetchUserAttributes, getCurrentUser } from 'aws-amplify/auth';
+import { Hub } from 'aws-amplify/utils';
 import '@aws-amplify/ui-react/styles.css';
 import { CalendarDays, ListChecks, MessagesSquare, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
 import { createFamily, joinFamily, setMyProfile, useComments, useSpaces, useTasks, type Me } from './lib/data';
@@ -25,6 +26,29 @@ const PENDING_JOIN_KEY = 'tandem.pendingJoin';
 const Docs = lazy(() => import('./components/Docs'));
 const LegalPage = lazy(() => import('./components/LegalPage'));
 const AdminConsole = lazy(() => import('./components/Admin'));
+
+/**
+ * A failed Google sign-in comes back as an error on the redirect (Cognito puts it in the URL, and
+ * Amplify reports it on the auth Hub). Catch both from the first moment, so the sign-in page can say
+ * what went wrong instead of waiting forever.
+ */
+let redirectError: string | null = new URLSearchParams(location.search).get('error_description');
+const redirectErrorListeners = new Set<() => void>();
+Hub.listen('auth', ({ payload }) => {
+  if (payload.event === 'signInWithRedirect_failure') {
+    redirectError = (payload as { data?: { message?: string } }).data?.message || redirectError || 'Sign-in failed';
+    redirectErrorListeners.forEach((fn) => fn());
+  }
+});
+function useRedirectError(): string | null {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const fn = () => bump((n) => n + 1);
+    redirectErrorListeners.add(fn);
+    return () => void redirectErrorListeners.delete(fn);
+  }, []);
+  return redirectError;
+}
 
 export default function App() {
   // The guide is public, so it's reachable from the sign-in page.
@@ -52,6 +76,20 @@ export default function App() {
 
 function Gate() {
   const { authStatus, signOut } = useAuthenticator((c) => [c.authStatus]);
+  const signInError = useRedirectError();
+  if (signInError && authStatus !== 'authenticated') {
+    return (
+      <div className="loading">
+        <div className="card sign-in-error">
+          <h3>Sign-in didn't finish</h3>
+          <p className="muted">{signInError}</p>
+          <a className="button-link" href="/">
+            Try again
+          </a>
+        </div>
+      </div>
+    );
+  }
   if (authStatus === 'configuring') return <div className="loading">Loading…</div>;
   if (authStatus !== 'authenticated') return <AuthPage invited={!!localStorage.getItem(PENDING_JOIN_KEY)} />;
   if (location.pathname.replace(/\/+$/, '') === '/admin') {
@@ -71,7 +109,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [activeId, setActiveId] = useState<string | null>(() => localStorage.getItem(ACTIVE_KEY));
-  const { spaces, loaded } = useSpaces(me?.owner);
+  const { spaces, loaded } = useSpaces(me?.owner, me?.email);
   const creating = useRef(false);
 
   useEffect(() => {
