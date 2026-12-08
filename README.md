@@ -23,7 +23,7 @@ A shared to-do list for two (or a few) people. It's an installable web app (PWA)
 - **Data:** AppSync + DynamoDB (`amplify/data`). `Space` and `Task` models use multi-owner auth (`ownersDefinedIn('members')`). Every task carries its space's member list.
 - **`joinSpace` Lambda:** Looks up an invite code, adds the caller to the space, and copies the new member list onto existing tasks.
 - **Soft deletes (`trash` Lambda):** Members can't delete `Task` or `Comment` rows. The app calls the `softDelete` mutation, which stamps `deletedAt`/`deletedBy` on the task, its subtasks and its comments. Members can read those fields (the app hides stamped rows) but can't write them, so only an admin can undo a delete, through the `restore` mutation.
-- **Admins:** The `admin-claims` Cognito pre-token-generation trigger adds the `admins` group to the tokens of verified emails listed in the `ADMIN_EMAILS` secret. Models allow `allow.group('admins')` full access, and `/admin` is the admin console: every family, task and comment, including deleted ones, with restore and permanent delete.
+- **Admins:** Members of the `admins` Cognito group. The `admin-claims` pre-token-generation trigger adds verified emails listed in the `ADMIN_EMAILS` secret to that group at sign-in. Models allow `allow.group('admins')` full access, and `/admin` is the admin console: every family, task and comment, including deleted ones, with restore and permanent delete.
 - **`ai` Lambda:** The only code that calls a model. It uses Bedrock `Converse` with `us.amazon.nova-micro-v1:0` (parse/breakdown/prioritize) and `us.amazon.nova-lite-v1:0` (ask). Inputs are capped at 12k characters and outputs at ≤2k tokens. Token usage is logged to CloudWatch. To change models, edit `amplify/functions/ai/resource.ts`.
 - **Google Calendar:** Called straight from the browser with Google Identity Services, so no secrets are stored server-side. Tokens last about 1 hour and are kept in `sessionStorage`.
 
@@ -63,8 +63,9 @@ Admins can open **Settings → Admin console** (`/admin`) to see every family, t
 1. One-time: add the Amplify secret **`ADMIN_EMAILS`** (Hosting → Secrets → all branches), a comma-separated list such as
    `alice@example.com,bob@example.com`. It's a secret so the admins' addresses aren't published in this repo.
    For a sandbox: `npx ampx sandbox secret set ADMIN_EMAILS`.
-2. Admin status is added to the sign-in token, so it takes effect at the next sign-in or token refresh (within an hour).
-   Only a **verified** email counts.
+2. At sign-in, a Cognito trigger adds those people to the `admins` group (and removes anyone taken off the list).
+   The access token picks the group up at the *next* sign-in or token refresh (within an hour), so sign out and
+   in twice to see the Admin console straight away. Only a **verified** email counts.
 
 ## Environments
 

@@ -31,8 +31,11 @@ export const auth = defineAuth({
       logoutUrls: APP_URLS,
     },
   },
-  // Adds the "admins" group to the tokens of the emails in the ADMIN_EMAILS secret.
+  // Admins are members of this group. The admin-claims trigger adds the emails in the ADMIN_EMAILS
+  // secret at sign-in (and removes anyone taken off the list).
+  groups: ['admins'],
   triggers: {
     preTokenGeneration: adminClaims,
   },
+  access: (allow) => [allow.resource(adminClaims).to(['addUserToGroup', 'removeUserFromGroup'])],
 });
