@@ -15,8 +15,15 @@ You can include details right in the text. Tandem picks them out, without using 
 | `30m`, `1h`, `1.5h`, `90min` | How long it takes | `Clean garage 2h` |
 | `!high`, `!med`, `!low`, `!verylow` | Priority | `Taxes !high` |
 | `p1` … `p4` | Priority (1 = high, 4 = very low) | `Taxes p1` |
+| `someday`, `nodate`, `no date` | No due date | `Buy batteries someday` |
 
 A weekday means the *next* one. If today is Saturday, `sat` means next Saturday.
+
+## Every task gets a due date
+
+If you don't type a date, the task is due **one week from today**. The chip under the box shows that date marked *default*. That way nothing sits around forever without a date. For something with no real deadline, add `someday` and it's saved with no due date. You can change or remove a due date later by opening the task.
+
+**✨ Turn into tasks** works the same way: tasks without a date get the one-week default, unless what you wrote says there's no rush.
 
 ## Several tasks at once
 

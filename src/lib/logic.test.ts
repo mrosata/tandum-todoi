@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { quickParse } from './quickParse';
 import { localScore } from './priority';
+import { ageLabel, defaultDue, lingeringDays, resolveDue } from './due';
 import { findTags } from './tags';
 import { isUnread } from './seen';
 import type { Comment } from './data';
@@ -29,6 +30,40 @@ describe('quickParse', () => {
   });
   it('leaves plain text alone', () => {
     expect(quickParse('Wedding gift for Sam', NOW)).toEqual({ title: 'Wedding gift for Sam' });
+  });
+});
+
+describe('due-date defaults', () => {
+  it('reads someday / nodate / no date as "no due date"', () => {
+    expect(quickParse('buy batteries someday', NOW)).toEqual({ title: 'buy batteries', someday: true });
+    expect(quickParse('fix shelf nodate', NOW).someday).toBe(true);
+    expect(quickParse('fix shelf no date #home', NOW)).toMatchObject({ title: 'fix shelf', someday: true, tags: ['home'] });
+  });
+  it('a typed date wins over someday', () => {
+    expect(quickParse('call mom tomorrow someday', NOW)).toMatchObject({ due: '2026-12-06' });
+  });
+  it('gives undated new tasks a due date a week out', () => {
+    expect(defaultDue(NOW)).toBe('2026-12-12');
+    expect(resolveDue(undefined, false, NOW)).toBe('2026-12-12');
+    expect(resolveDue('2026-12-08', false, NOW)).toBe('2026-12-08');
+    expect(resolveDue(undefined, true, NOW)).toBeUndefined();
+  });
+});
+
+describe('lingering', () => {
+  const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
+  it('flags open, undated tasks after two weeks', () => {
+    expect(lingeringDays({ createdAt: daysAgo(13) }, NOW)).toBeNull();
+    expect(lingeringDays({ createdAt: daysAgo(14) }, NOW)).toBe(14);
+  });
+  it('ignores dated or finished tasks', () => {
+    expect(lingeringDays({ createdAt: daysAgo(40), due: '2026-12-20' }, NOW)).toBeNull();
+    expect(lingeringDays({ createdAt: daysAgo(40), done: true }, NOW)).toBeNull();
+  });
+  it('labels ages briefly', () => {
+    expect(ageLabel(16)).toBe('16d');
+    expect(ageLabel(23)).toBe('3w');
+    expect(ageLabel(75)).toBe('2mo');
   });
 });
 

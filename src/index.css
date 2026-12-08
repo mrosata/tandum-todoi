@@ -10,6 +10,7 @@
      --chrome-*                                header and tab bar
      --select-chevron                          the caret drawn on every dropdown
      --p1..--p4                                priority colors
+     --warn                                    "needs attention" (lingering tasks)
    Light values are in :root; dark mode overrides the same names in the block below.
    Components should use these variables rather than raw colors. */
 :root {
@@ -30,6 +31,7 @@
   --ai: #7c3aed;
   --ai-soft: #f3efff;
   --danger: #dc2626;
+  --warn: #b45309;
   --p1: #e5484d;
   --p2: #f59e0b;
   --p3: #3b82f6;
@@ -94,6 +96,7 @@
     --ai: #b9a4ff;
     --ai-soft: #2e2845;
     --danger: #ff8a80;
+    --warn: #f0b35a;
     --p1: #ff6b6b;
     --p2: #ffbe3d;
     --p3: #6aa8ff;
@@ -263,6 +266,8 @@ input.check:checked, .days input[type='checkbox']:checked, label.inline input[ty
   font-variant-numeric: tabular-nums;
 }
 .chip.overdue { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.chip.lingering { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 30%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.chip .chip-note { color: var(--faint); font-weight: 450; }
 .chip.sched { color: var(--accent); }
 .chip.who { color: var(--ai); }
 .ai-reason { display: inline-flex; gap: 5px; align-items: center; font-size: 0.78rem; color: var(--ai); }
@@ -316,6 +321,10 @@ input.check:checked, .days input[type='checkbox']:checked, label.inline input[ty
 .title-input { font-size: 1.02rem; font-weight: 600; border-color: transparent; background: transparent; padding: 6px 8px; margin-left: -8px; width: calc(100% + 8px); }
 .title-input:hover { border-color: var(--line); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.due-input { display: flex; gap: 4px; align-items: center; }
+.due-input input { flex: 1; min-width: 0; }
+button.due-clear { padding: 4px 6px; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+.linger-hint { display: flex; gap: 6px; align-items: center; margin: 8px 0 0; font-size: 0.82rem; color: var(--warn); }
 .days { display: flex; flex-wrap: wrap; gap: 2px 16px; }
 .join { display: flex; gap: 8px; margin: 12px 0; }
 

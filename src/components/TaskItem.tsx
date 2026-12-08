@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { CalendarClock, ChevronRight, Clock, ListTree, MessageSquare, Sparkles, Trash2, User } from 'lucide-react';
+import { CalendarClock, ChevronRight, Clock, Hourglass, ListTree, MessageSquare, Sparkles, Trash2, User } from 'lucide-react';
 import { callAi, createTask, deleteComment, deleteTask, updateTask, type Comment, type Me, type Space, type Task } from '../lib/data';
 import { markTaskSeen } from '../lib/seen';
 import { Subtasks } from './Subtasks';
 import { CommentThread } from './Comments';
 import { friendlyDue, timeLabel, daysUntil } from '../lib/dates';
+import { ageLabel, lingeringDays } from '../lib/due';
 import { extractTags, findTags, sameTags, uniqueTags } from '../lib/tags';
 import { htmlToText } from '../lib/richtext';
 import { PriorityMenu, PriorityPicker } from './Priority';
@@ -51,6 +52,7 @@ export function TaskItem(props: Props) {
   const [suggested, setSuggested] = useState<{ title: string; durationMin?: number; keep: boolean }[] | null>(null);
   const members = (space.memberEmails ?? []).filter((m): m is string => !!m);
   const overdue = task.due && !task.done && daysUntil(task.due) < 0;
+  const lingering = lingeringDays(task);
   const doneSubs = subtasks.filter((s) => s.done).length;
   const tags = uniqueTags(task.tags ?? []);
   const notesPreview = !open && task.notes ? htmlToText(task.notes).split('\n')[0] : '';
@@ -144,6 +146,12 @@ export function TaskItem(props: Props) {
                 {friendlyDue(task.due)}
               </span>
             )}
+            {lingering != null && (
+              <span className="chip lingering" title={`No due date, waiting ${lingering} days`}>
+                <Hourglass size={12} />
+                {ageLabel(lingering)}
+              </span>
+            )}
             {task.scheduledStart && (
               <span className="chip sched">
                 <Clock size={12} />
@@ -204,7 +212,14 @@ export function TaskItem(props: Props) {
           <div className="fields">
             <label>
               Due
-              <input type="date" value={task.due ?? ''} onChange={(e) => void save({ due: e.target.value || null })} />
+              <span className="due-input">
+                <input type="date" value={task.due ?? ''} onChange={(e) => void save({ due: e.target.value || null })} />
+                {task.due && (
+                  <button type="button" className="ghost due-clear" title="Remove the due date" onClick={() => void save({ due: null })}>
+                    No date
+                  </button>
+                )}
+              </span>
             </label>
             <label>
               Minutes
@@ -228,6 +243,11 @@ export function TaskItem(props: Props) {
               </select>
             </label>
           </div>
+          {lingering != null && (
+            <p className="linger-hint">
+              <Hourglass size={13} /> This has waited {lingering} days with no due date. Give it a date, or finish or delete it.
+            </p>
+          )}
           <div className="task-actions">
             <button className="ai" disabled={busy} onClick={() => void breakdown()}>
               <Sparkles size={14} /> {busy ? 'Thinking…' : 'Break into subtasks'}

@@ -4,6 +4,7 @@ New features, newest first.
 
 ## December 6, 2026
 
+- **Due dates by default, and a nudge for lingering tasks.** New tasks are due in a week unless you type a date. Add `someday` to keep one undated, or tap **No date** on an open task. Undated tasks still open after two weeks get an amber ⌛ chip so they don't slip by. See [Adding tasks](#adding-tasks) and [Priorities, tags & views](#organizing).
 - **Tandem guide.** This guide explains how everything in Tandem works, from adding tasks to families, notifications, and planning. Find it from the menu under your picture, in Settings, or on the sign-in page.
 - **Fresh dark mode.** Dark mode is now a softer charcoal with Tandem's green in the header, tab bar, buttons and highlights, instead of near-black. The Tandem logo also appears at the top of the app.
 - **Privacy policy.** A full [privacy policy](/privacy) explains exactly what Tandem stores, including how Google Calendar access is used. It's linked from the sign-in page and Settings.

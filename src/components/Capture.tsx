@@ -5,6 +5,7 @@ import { listen, speechSupported, type Listening } from '../lib/speech';
 import { friendlyDue } from '../lib/dates';
 import { extractTags, uniqueTags } from '../lib/tags';
 import { DEFAULT_PRIORITY, type PriorityLevel } from '../lib/priority';
+import { defaultDue, resolveDue } from '../lib/due';
 import { CalendarClock, Mic, Plus, Sparkles, Square } from 'lucide-react';
 import { PriorityIcon, PriorityMenu } from './Priority';
 import { TagChip } from './Tags';
@@ -17,6 +18,7 @@ interface Parsed {
   notes?: string;
   assignee?: string;
   tags?: string[];
+  someday?: boolean;
   keep: boolean;
 }
 
@@ -29,6 +31,7 @@ export function Capture({ space, onError }: { space: Space; onError: (m: string)
   const rec = useRef<Listening | null>(null);
   const multiline = text.includes('\n') || text.length > 80;
   const live = !multiline && text.trim() ? quickParse(text) : null;
+  const liveDue = live ? resolveDue(live.due, live.someday) : undefined;
 
   async function addPlain() {
     const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -38,8 +41,8 @@ export function Capture({ space, onError }: { space: Space; onError: (m: string)
     setPriority(DEFAULT_PRIORITY);
     try {
       for (const line of lines) {
-        const q = quickParse(line);
-        if (q.title) await createTask(space, { priority: fallback, ...q });
+        const { someday, ...q } = quickParse(line);
+        if (q.title) await createTask(space, { priority: fallback, ...q, due: resolveDue(q.due, someday) });
       }
     } catch (e) {
       onError((e as Error).message);
@@ -59,7 +62,9 @@ export function Capture({ space, onError }: { space: Space; onError: (m: string)
         .map((t) => {
           // Belt and braces: if the model left #hashtags in a title, move them to tags.
           const { text: title, tags } = extractTags(String(t.title));
-          return { ...t, title: title || String(t.title), tags: uniqueTags([...(t.tags ?? []), ...tags]), keep: true };
+          // Like quick add: a task with no date gets the default one, unless the text said there's no deadline.
+          const due = t.due || (t.someday ? undefined : defaultDue());
+          return { ...t, title: title || String(t.title), due, tags: uniqueTags([...(t.tags ?? []), ...tags]), keep: true };
         });
       if (!tasks.length) onError('The AI found no tasks in that text.');
       else setPreview(tasks);
@@ -140,12 +145,21 @@ export function Capture({ space, onError }: { space: Space; onError: (m: string)
           </button>
         )}
       </div>
-      {live && (live.due || live.durationMin || live.tags?.length) && (
+      {live && (
         <div className="meta capture-live">
-          {live.due && (
+          {liveDue ? (
+            <span
+              className="chip"
+              title={live.due ? undefined : 'New tasks are due in a week unless you pick a date. Type "someday" for no date.'}
+            >
+              <CalendarClock size={12} />
+              {friendlyDue(liveDue)}
+              {!live.due && <span className="chip-note">default</span>}
+            </span>
+          ) : (
             <span className="chip">
               <CalendarClock size={12} />
-              {friendlyDue(live.due)}
+              No due date
             </span>
           )}
           {live.durationMin && <span className="chip">{live.durationMin}m</span>}

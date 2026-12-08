@@ -25,9 +25,13 @@ Tags group tasks across your list, for example `#home`, `#errands`, or `#school`
 
 Open a task to set:
 
-- **Due**: the date it should be done by. Overdue dates show in red.
+- **Due**: the date it should be done by. Overdue dates show in red. Change it any time, or tap **No date** to remove it.
 - **Minutes**: how long it takes. The planner uses this.
 - **Who**: assign it to someone in the family, or leave it as **Anyone**.
+
+### Tasks with no due date
+
+Some things have no real deadline, like *buy batteries*. They can stay undated, but they're easy to forget. Once a task has gone **two weeks** with no due date and isn't done, it shows an amber ⌛ chip with how long it's been waiting (such as **⌛ 3w**). Open it to give it a date, finish it, or delete it.
 
 ## Views
 

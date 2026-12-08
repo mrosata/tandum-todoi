@@ -38,6 +38,7 @@ export function buildPrompt(mode: string, rawInput: string): PromptSpec {
           'Ignore filler and corrections ("actually, make that Thursday" means use Thursday).',
           'Fields: title (required), due (YYYY-MM-DD, optional), priority (1 high, 2 medium, 3 low, 4 very low; omit unless the text signals importance),',
           'durationMin (integer estimate, optional), notes (optional), assignee (optional),',
+          'someday (true only if the text says a task has no deadline, e.g. "someday", "no rush", "whenever"; otherwise omit),',
           'tags (optional array of lowercase words, only from #hashtags in the text; remove the hashtags from the title).',
           `Output shape: {"tasks":[{"title":"..."}]}. ${JSON_ONLY}`,
         ].filter(Boolean).join('\n'),

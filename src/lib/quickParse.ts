@@ -7,6 +7,8 @@ export interface QuickTask {
   priority?: number;
   durationMin?: number;
   tags?: string[];
+  /** "someday" / "nodate" / "no date" was typed: keep this task without a due date. */
+  someday?: boolean;
 }
 
 /**
@@ -16,6 +18,7 @@ export interface QuickTask {
  *   !high !med !low   -> priority
  *   today / tomorrow / tmrw / mon..sun / next friday / YYYY-MM-DD -> due
  *   30m / 1h / 1.5h / 90min -> duration
+ *   someday / nodate / no date -> no due date (otherwise Capture gives new tasks a default one)
  */
 export function quickParse(input: string, now = new Date()): QuickTask {
   const tagged = extractTags(input);
@@ -67,6 +70,13 @@ export function quickParse(input: string, now = new Date()): QuickTask {
         return ' ';
       },
     );
+  }
+
+  if (!out.due) {
+    text = text.replace(/\s(someday|nodate|no[\s-]date)(?=\s)/i, () => {
+      out.someday = true;
+      return ' ';
+    });
   }
 
   out.title = text.replace(/\s+/g, ' ').trim();
