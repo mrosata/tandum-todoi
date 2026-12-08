@@ -10,11 +10,14 @@ export function Subtasks({
   parent,
   subtasks,
   space,
+  email,
   onError,
 }: {
   parent: Task;
   subtasks: Task[];
   space: Space;
+  /** The signed-in person's email, recorded on anything they delete. */
+  email: string;
   onError: (m: string) => void;
 }) {
   const [draft, setDraft] = useState('');
@@ -67,7 +70,7 @@ export function Subtasks({
               }}
             />
             {s.durationMin ? <span className="chip">{s.durationMin}m</span> : null}
-            <button className="subtask-del" aria-label={`Delete ${s.title}`} onClick={() => void deleteTask(s.id).catch(fail)}>
+            <button className="subtask-del" aria-label={`Delete ${s.title}`} onClick={() => void deleteTask(s.id, email).catch(fail)}>
               <X size={14} />
             </button>
           </li>

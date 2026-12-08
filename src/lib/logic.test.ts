@@ -237,3 +237,39 @@ describe('environments', () => {
     expect(appUrls(undefined, undefined)).toEqual(['http://localhost:5173/']);
   });
 });
+
+describe('admins and soft deletes', () => {
+  it('reads the admin list from the secret, case-insensitively', async () => {
+    const { isAdminEmail, parseAdminEmails } = await import('../../amplify/functions/shared/admins');
+    const admins = parseAdminEmails(' Michael@Example.com, jess@example.com ,,');
+    expect(admins).toEqual(['michael@example.com', 'jess@example.com']);
+    expect(isAdminEmail('MICHAEL@example.com', admins)).toBe(true);
+    expect(isAdminEmail('someone@example.com', admins)).toBe(false);
+    expect(isAdminEmail(undefined, admins)).toBe(false);
+    expect(parseAdminEmails(undefined)).toEqual([]);
+  });
+  it('keeps the app and the backend on the same admin group name', async () => {
+    const app = await import('./admin');
+    const fn = await import('../../amplify/functions/shared/admins');
+    expect(app.ADMIN_GROUP).toBe(fn.ADMIN_GROUP);
+  });
+  it('trashes only what is not already deleted, and restores only what went with it', async () => {
+    const { toRestore, toTrash } = await import('../../amplify/functions/trash/plan');
+    const rows = [
+      { id: 'a' },
+      { id: 'b', deletedAt: '2026-12-01T10:00:00.000Z' },
+      { id: 'c', deletedAt: null },
+    ];
+    expect(toTrash(rows).map((r) => r.id)).toEqual(['a', 'c']);
+    const later = '2026-12-07T10:00:00.000Z';
+    const after = [{ id: 'a', deletedAt: later }, rows[1], { id: 'c', deletedAt: later }];
+    expect(toRestore(later, after).map((r) => r.id)).toEqual(['a', 'c']);
+  });
+  it('lets members and admins change a row, and nobody else', async () => {
+    const { canChange } = await import('../../amplify/functions/trash/plan');
+    expect(canChange(['u1::x', 'u2::y'], 'u1::x', false)).toBe(true);
+    expect(canChange(['u2::y'], 'u1::x', false)).toBe(false);
+    expect(canChange(['u2::y'], 'u1::x', true)).toBe(true);
+    expect(canChange(null, 'u1::x', false)).toBe(false);
+  });
+});

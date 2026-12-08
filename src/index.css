@@ -831,3 +831,28 @@ a.button-link:hover { background: var(--hover); }
   /* A soft brand-green glow at the top of the page. */
   body { background: radial-gradient(1200px 600px at 50% -200px, rgb(47 111 94 / 0.22), transparent 70%) var(--bg) no-repeat; }
 }
+
+/* ---------- Admin console (/admin) ---------- */
+.admin { max-width: 860px; margin: 0 auto; padding: 16px 14px 48px; }
+.admin-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-head h1 { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: 1.35rem; }
+.admin-back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); text-decoration: none; padding-left: 0; }
+.admin-tabs { margin: 12px 0; }
+.admin-error { margin: 10px 0; padding: 8px 12px; border-radius: 8px; color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.admin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.admin-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; color: var(--ink);
+}
+.admin-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.admin-row svg.rot { transform: rotate(90deg); }
+.admin-task.is-deleted .admin-row, .admin-sublist .is-deleted { opacity: 0.75; }
+.admin-task-body { padding: 8px 12px 12px; border: 1px solid var(--line); border-top: none; border-radius: 0 0 10px 10px; margin-top: -6px; background: var(--surface); }
+.admin-notes { white-space: pre-wrap; font-size: 0.9rem; color: var(--ink-2); }
+.admin-sublist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+.admin-actions { display: inline-flex; gap: 4px; flex-wrap: wrap; margin: 4px 0; }
+.admin-actions button, .admin-sublist button { font-size: 0.8rem; padding: 3px 8px; display: inline-flex; align-items: center; gap: 4px; }
+.admin-members { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.admin-deleted { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.chip.deleted { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.struck { text-decoration: line-through; color: var(--muted); }

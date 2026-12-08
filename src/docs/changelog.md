@@ -2,6 +2,10 @@
 
 New features, newest first.
 
+## December 7, 2026
+
+- **Deleted by mistake? It can be recovered.** Deleted tasks and comments now go to a trash instead of being erased, so the people who run Tandem can bring them back if you ask. They still disappear from the app for everyone right away.
+
 ## December 6, 2026
 
 - **Due dates by default, and a nudge for lingering tasks.** New tasks are due in a week unless you type a date. Add `someday` to keep one undated, or tap **No date** on an open task. Undated tasks still open after two weeks get an amber ⌛ chip so they don't slip by. See [Adding tasks](#adding-tasks) and [Priorities, tags & views](#organizing).

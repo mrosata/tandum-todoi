@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CalendarClock, ChevronRight, Clock, Hourglass, ListTree, MessageSquare, Sparkles, Trash2, User } from 'lucide-react';
-import { callAi, createTask, deleteComment, deleteTask, updateTask, type Comment, type Me, type Space, type Task } from '../lib/data';
+import { callAi, createTask, deleteTask, updateTask, type Comment, type Me, type Space, type Task } from '../lib/data';
 import { markTaskSeen } from '../lib/seen';
 import { Subtasks } from './Subtasks';
 import { CommentThread } from './Comments';
@@ -205,7 +205,7 @@ export function TaskItem(props: Props) {
           />
           <PriorityPicker value={task.priority} onChange={(p) => void save({ priority: p })} />
           <TagEditor tags={tags} suggestions={allTags} onChange={(next) => void save({ tags: next })} />
-          <Subtasks parent={task} subtasks={subtasks} space={space} onError={onError} />
+          <Subtasks parent={task} subtasks={subtasks} space={space} email={me.email} onError={onError} />
           <Suspense fallback={<div className="notes notes-loading" />}>
             <NotesEditor value={task.notes} onSave={saveNotes} onError={onError} />
           </Suspense>
@@ -256,13 +256,8 @@ export function TaskItem(props: Props) {
               className="danger ghost"
               onClick={() => {
                 if (confirm(`Delete "${task.title}"${subtasks.length ? ' and its subtasks' : ''}?`)) {
-                  void Promise.all([
-                    ...subtasks.map((s) => deleteTask(s.id)),
-                    ...comments.map((c) => deleteComment(c.id)),
-                    deleteTask(task.id),
-                  ]).catch((e) =>
-                    onError(e.message),
-                  );
+                  // Its subtasks and comments go to the trash with it.
+                  void deleteTask(task.id, me.email).catch((e) => onError(e.message));
                 }
               }}
             >

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BookOpen, LogOut, UserPlus } from 'lucide-react';
+import { BookOpen, LogOut, ShieldCheck, UserPlus } from 'lucide-react';
+import { useIsAdmin } from '../lib/admin';
 import { client, leaveFamily, setMyProfile, type Me, type Space } from '../lib/data';
 import { familyMembers } from '../lib/people';
 import { Avatar } from './Comments';
@@ -24,6 +25,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function SettingsView({ me, space, spaces, settings, onSettings, onSwitchSpace, onSignOut, onInvite, push, onError }: Props) {
   const [leaving, setLeaving] = useState(false);
+  const admin = useIsAdmin();
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onSettings({ ...settings, [k]: v });
 
   async function leave() {
@@ -118,6 +120,19 @@ export function SettingsView({ me, space, spaces, settings, onSettings, onSwitch
           Open guide
         </a>
       </div>
+
+      {admin && (
+        <div className="card help-card">
+          <ShieldCheck size={20} />
+          <div>
+            <h3>Admin console</h3>
+            <p className="muted">See every family, task and comment, including deleted ones, and restore or remove them.</p>
+          </div>
+          <a className="button-link" href="/admin">
+            Open console
+          </a>
+        </div>
+      )}
 
       <div className="card">
         <h3>Scheduling (this device)</h3>

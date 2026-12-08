@@ -31,4 +31,4 @@ Subtasks are small checklist items inside a task, such as the steps to plan a pa
 
 ## Deleting
 
-**Delete** at the bottom of an open task removes it along with its subtasks and comments. There's no undo.
+**Delete** at the bottom of an open task removes it along with its subtasks and comments, for everyone in the family. You can't undo it yourself. If something was deleted by mistake, contact the people who run Tandem, who can restore it.

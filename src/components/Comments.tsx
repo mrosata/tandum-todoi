@@ -228,7 +228,7 @@ export function CommentItem({
               className="comment-del"
               aria-label="Delete comment"
               title="Delete"
-              onClick={() => confirm('Delete this comment?') && void deleteComment(c.id).catch((e) => onError(e.message))}
+              onClick={() => confirm('Delete this comment?') && void deleteComment(c.id, me.email).catch((e) => onError(e.message))}
             >
               <X size={13} />
             </button>

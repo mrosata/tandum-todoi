@@ -22,6 +22,8 @@ A shared to-do list for two (or a few) people. It's an installable web app (PWA)
 - **Auth:** Cognito email/password (`amplify/auth`).
 - **Data:** AppSync + DynamoDB (`amplify/data`). `Space` and `Task` models use multi-owner auth (`ownersDefinedIn('members')`). Every task carries its space's member list.
 - **`joinSpace` Lambda:** Looks up an invite code, adds the caller to the space, and copies the new member list onto existing tasks.
+- **Soft deletes (`trash` Lambda):** Members can't delete `Task` or `Comment` rows. The app calls the `softDelete` mutation, which stamps `deletedAt`/`deletedBy` on the task, its subtasks and its comments. Members can read those fields (the app hides stamped rows) but can't write them, so only an admin can undo a delete, through the `restore` mutation.
+- **Admins:** The `admin-claims` Cognito pre-token-generation trigger adds the `admins` group to the tokens of verified emails listed in the `ADMIN_EMAILS` secret. Models allow `allow.group('admins')` full access, and `/admin` is the admin console: every family, task and comment, including deleted ones, with restore and permanent delete.
 - **`ai` Lambda:** The only code that calls a model. It uses Bedrock `Converse` with `us.amazon.nova-micro-v1:0` (parse/breakdown/prioritize) and `us.amazon.nova-lite-v1:0` (ask). Inputs are capped at 12k characters and outputs at ≤2k tokens. Token usage is logged to CloudWatch. To change models, edit `amplify/functions/ai/resource.ts`.
 - **Google Calendar:** Called straight from the browser with Google Identity Services, so no secrets are stored server-side. Tokens last about 1 hour and are kept in `sessionStorage`.
 
@@ -54,6 +56,16 @@ A DynamoDB stream on the Comment table triggers the `notify` function, which sen
 2. Each person: Settings → Notifications → Turn on. On iPhone/iPad this only works from the Home Screen app
    (iOS 16.4+).
 
+## Admins
+
+Admins can open **Settings → Admin console** (`/admin`) to see every family, task and comment, including deleted ones, and restore or permanently delete them.
+
+1. One-time: add the Amplify secret **`ADMIN_EMAILS`** (Hosting → Secrets → all branches), a comma-separated list such as
+   `alice@example.com,bob@example.com`. It's a secret so the admins' addresses aren't published in this repo.
+   For a sandbox: `npx ampx sandbox secret set ADMIN_EMAILS`.
+2. Admin status is added to the sign-in token, so it takes effect at the next sign-in or token refresh (within an hour).
+   Only a **verified** email counts.
+
 ## Environments
 
 Each environment is a **git branch** connected in Amplify Hosting (`main` is production). Its settings live in
@@ -66,7 +78,7 @@ Each environment is a **git branch** connected in Amplify Hosting (`main` is pro
 | Custom domain + certificate + DNS | Created on deploy when `domain` and `manageDomain` are set (Route 53 zone in this account) |
 | Forwarding amplifyapp.com → custom domain | `redirectToDomain`; only once the domain responds |
 | Google Calendar client ID | `GOOGLE_CLIENT_ID` in the config (public) |
-| Secrets (Google client secret, VAPID key) | Amplify Secrets set for **All branches**, so new branches inherit them |
+| Secrets (Google client secret, VAPID key, admin emails) | Amplify Secrets set for **All branches**, so new branches inherit them |
 
 **Add a test environment**
 

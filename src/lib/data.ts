@@ -18,16 +18,23 @@ export interface Me {
   name: string; // from the Google profile, or what they set in Settings
 }
 
-/** Live list of the spaces the user belongs to. */
-export function useSpaces(): { spaces: Space[]; loaded: boolean } {
+/**
+ * Live list of the spaces the user belongs to. Admins can read every family, so the list is
+ * narrowed to the ones `owner` is a member of; until `owner` is known it stays empty.
+ */
+export function useSpaces(owner: string | undefined): { spaces: Space[]; loaded: boolean } {
   const [state, setState] = useState<{ spaces: Space[]; loaded: boolean }>({ spaces: [], loaded: false });
   useEffect(() => {
+    if (!owner) return;
     const sub = client.models.Space.observeQuery().subscribe({
-      next: ({ items, isSynced }) => setState({ spaces: [...items], loaded: isSynced || items.length > 0 }),
+      next: ({ items, isSynced }) => {
+        const mine = items.filter((s) => (s.members ?? []).includes(owner));
+        setState({ spaces: mine, loaded: isSynced || mine.length > 0 });
+      },
       error: (e) => console.error(e),
     });
     return () => sub.unsubscribe();
-  }, []);
+  }, [owner]);
   return state;
 }
 
@@ -37,7 +44,8 @@ export function useTasks(spaceId: string | undefined): Task[] {
   useEffect(() => {
     if (!spaceId) return;
     const sub = client.models.Task.observeQuery({ filter: { spaceId: { eq: spaceId } } }).subscribe({
-      next: ({ items }) => setTasks([...items]),
+      // Tasks in the trash stay in the database (admins can see and restore them) but not in the app.
+      next: ({ items }) => setTasks(items.filter((t) => !t.deletedAt)),
       error: (e) => console.error(e),
     });
     return () => sub.unsubscribe();
@@ -51,7 +59,7 @@ export function useComments(spaceId: string | undefined): Comment[] {
   useEffect(() => {
     if (!spaceId) return;
     const sub = client.models.Comment.observeQuery({ filter: { spaceId: { eq: spaceId } } }).subscribe({
-      next: ({ items }) => setComments([...items].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))),
+      next: ({ items }) => setComments(items.filter((c) => !c.deletedAt).sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))),
       error: (e) => console.error(e),
     });
     return () => sub.unsubscribe();
@@ -79,8 +87,9 @@ export async function addComment(
   if (errors?.length) throw new Error(errors[0].message);
 }
 
-export async function deleteComment(id: string): Promise<void> {
-  const { errors } = await client.models.Comment.delete({ id });
+/** Moves a comment to the trash. Only an admin can bring it back. */
+export async function deleteComment(id: string, email: string): Promise<void> {
+  const { errors } = await client.mutations.softDelete({ kind: 'comment', id, email });
   if (errors?.length) throw new Error(errors[0].message);
 }
 
@@ -146,8 +155,9 @@ export async function updateTask(id: string, patch: TaskPatch): Promise<void> {
   if (errors?.length) throw new Error(errors[0].message);
 }
 
-export async function deleteTask(id: string): Promise<void> {
-  const { errors } = await client.models.Task.delete({ id });
+/** Moves a task, with its subtasks and comments, to the trash. Only an admin can bring it back. */
+export async function deleteTask(id: string, email: string): Promise<void> {
+  const { errors } = await client.mutations.softDelete({ kind: 'task', id, email });
   if (errors?.length) throw new Error(errors[0].message);
 }
 

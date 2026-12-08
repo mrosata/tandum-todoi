@@ -10,8 +10,10 @@ import { aiFn } from './functions/ai/resource';
 import { joinSpace } from './functions/join-space/resource';
 import { notify } from './functions/notify/resource';
 import { leaveSpace } from './functions/leave-space/resource';
+import { trash } from './functions/trash/resource';
+import { adminClaims } from './functions/admin-claims/resource';
 
-const backend = defineBackend({ auth, data, aiFn, joinSpace, leaveSpace, notify });
+const backend = defineBackend({ auth, data, aiFn, joinSpace, leaveSpace, notify, trash, adminClaims });
 
 // Let the AI function call Bedrock models (directly or through cross-region inference profiles).
 backend.aiFn.resources.lambda.addToRolePolicy(

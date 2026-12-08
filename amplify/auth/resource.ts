@@ -1,5 +1,6 @@
 import { defineAuth, secret } from '@aws-amplify/backend';
 import { appUrls } from '../../config/environments';
+import { adminClaims } from '../functions/admin-claims/resource';
 
 /**
  * Email + password, or "Sign in with Google" (Cognito federation).
@@ -29,5 +30,9 @@ export const auth = defineAuth({
       callbackUrls: APP_URLS,
       logoutUrls: APP_URLS,
     },
+  },
+  // Adds the "admins" group to the tokens of the emails in the ADMIN_EMAILS secret.
+  triggers: {
+    preTokenGeneration: adminClaims,
   },
 });

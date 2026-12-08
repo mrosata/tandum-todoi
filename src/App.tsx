@@ -24,6 +24,7 @@ const PENDING_JOIN_KEY = 'tandem.pendingJoin';
 
 const Docs = lazy(() => import('./components/Docs'));
 const LegalPage = lazy(() => import('./components/LegalPage'));
+const AdminConsole = lazy(() => import('./components/Admin'));
 
 export default function App() {
   // The guide is public, so it's reachable from the sign-in page.
@@ -53,6 +54,13 @@ function Gate() {
   const { authStatus, signOut } = useAuthenticator((c) => [c.authStatus]);
   if (authStatus === 'configuring') return <div className="loading">Loading…</div>;
   if (authStatus !== 'authenticated') return <AuthPage invited={!!localStorage.getItem(PENDING_JOIN_KEY)} />;
+  if (location.pathname.replace(/\/+$/, '') === '/admin') {
+    return (
+      <Suspense fallback={<div className="loading">Loading admin console…</div>}>
+        <AdminConsole />
+      </Suspense>
+    );
+  }
   return <Shell onSignOut={signOut} />;
 }
 
@@ -63,7 +71,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [activeId, setActiveId] = useState<string | null>(() => localStorage.getItem(ACTIVE_KEY));
-  const { spaces, loaded } = useSpaces();
+  const { spaces, loaded } = useSpaces(me?.owner);
   const creating = useRef(false);
 
   useEffect(() => {
