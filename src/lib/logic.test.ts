@@ -247,6 +247,8 @@ describe('admins and soft deletes', () => {
     expect(isAdminEmail('someone@example.com', admins)).toBe(false);
     expect(isAdminEmail(undefined, admins)).toBe(false);
     expect(parseAdminEmails(undefined)).toEqual([]);
+    expect(parseAdminEmails('["A@x.com", "b@y.com"]')).toEqual(['a@x.com', 'b@y.com']);
+    expect(parseAdminEmails("'a@x.com';\nb@y.com")).toEqual(['a@x.com', 'b@y.com']);
   });
   it('keeps the app and the backend on the same admin group name', async () => {
     const app = await import('./admin');

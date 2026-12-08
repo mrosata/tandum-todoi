@@ -24,6 +24,17 @@ export const handler: PreTokenGenerationTriggerHandler = async (event) => {
   const shouldBeAdmin = attrs.email_verified === 'true' && isAdminEmail(attrs.email, admins);
   const groups = new Set(event.request.groupConfiguration?.groupsToOverride ?? []);
   const isAdmin = groups.has(ADMIN_GROUP);
+  // One line per sign-in or refresh, to explain who did or didn't get admin. No addresses are logged.
+  console.log(
+    JSON.stringify({
+      trigger: event.triggerSource,
+      adminListSize: admins.length,
+      emailVerified: attrs.email_verified,
+      onList: isAdminEmail(attrs.email, admins),
+      inGroup: isAdmin,
+      action: shouldBeAdmin === isAdmin ? 'none' : shouldBeAdmin ? 'add' : 'remove',
+    }),
+  );
   if (shouldBeAdmin === isAdmin) return event;
 
   const target = { UserPoolId: event.userPoolId, Username: event.userName, GroupName: ADMIN_GROUP };
