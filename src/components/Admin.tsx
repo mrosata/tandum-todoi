@@ -113,6 +113,18 @@ export default function AdminConsole() {
           await client.models.Task.delete({ id: task.id });
         });
       },
+      purgeSpace: (space) => {
+        const own = tasks.filter((t) => t.spaceId === space.id);
+        const coms = comments.filter((c) => c.spaceId === space.id);
+        const what = own.length || coms.length ? ` with its ${own.length} task(s) and ${coms.length} comment(s)` : '';
+        if (!confirm(`Permanently delete the family "${space.name}"${what}? This can't be undone.`)) return Promise.resolve(false);
+        return act(async () => {
+          await Promise.all(coms.map((c) => client.models.Comment.delete({ id: c.id })));
+          await Promise.all(own.map((t) => client.models.Task.delete({ id: t.id })));
+          const { errors } = await client.models.Space.delete({ id: space.id });
+          if (errors?.length) throw new Error(errors[0].message);
+        }).then(() => true);
+      },
       purgeComment: (c) => {
         if (!confirm("Permanently delete this comment? This can't be undone.")) return Promise.resolve();
         return act(async () => {
@@ -174,6 +186,7 @@ export default function AdminConsole() {
           comments={comments.filter((c) => c.spaceId === space.id)}
           actions={actions}
           onBack={() => setSpaceId(null)}
+          onPurge={() => void actions.purgeSpace(space).then((done) => done && setSpaceId(null))}
         />
       ) : (
         <ul className="admin-list">
@@ -212,6 +225,8 @@ interface Actions {
   restore: (kind: 'task' | 'comment', id: string) => Promise<void>;
   purgeTask: (t: Task) => Promise<void>;
   purgeComment: (c: Comment) => Promise<void>;
+  /** Resolves true if it went ahead (the person confirmed). */
+  purgeSpace: (s: Space) => Promise<boolean>;
 }
 
 function BackLink() {
@@ -228,12 +243,14 @@ function FamilyDetail({
   comments,
   actions,
   onBack,
+  onPurge,
 }: {
   space: Space;
   tasks: Task[];
   comments: Comment[];
   actions: Actions;
   onBack: () => void;
+  onPurge: () => void;
 }) {
   const [filter, setFilter] = useState<TaskFilter>('open');
   const top = tasks
@@ -261,6 +278,11 @@ function FamilyDetail({
             </li>
           ))}
         </ul>
+        <span className="admin-actions">
+          <button className="ghost danger" onClick={onPurge}>
+            <X size={13} /> Delete family forever
+          </button>
+        </span>
       </div>
       <div className="segmented admin-tabs">
         {(['open', 'done', 'deleted', 'all'] as TaskFilter[]).map((f) => (

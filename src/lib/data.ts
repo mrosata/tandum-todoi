@@ -4,6 +4,7 @@ import type { Schema } from '../../amplify/data/resource';
 import { isoDate, weekdayName } from './dates';
 import { DEFAULT_PRIORITY } from './priority';
 import { htmlToText } from './richtext';
+import { isMember } from '../../amplify/functions/trash/plan';
 
 export const client = generateClient<Schema>();
 
@@ -28,7 +29,7 @@ export function useSpaces(owner: string | undefined): { spaces: Space[]; loaded:
     if (!owner) return;
     const sub = client.models.Space.observeQuery().subscribe({
       next: ({ items, isSynced }) => {
-        const mine = items.filter((s) => (s.members ?? []).includes(owner));
+        const mine = items.filter((s) => isMember(s.members, owner));
         setState({ spaces: mine, loaded: isSynced || mine.length > 0 });
       },
       error: (e) => console.error(e),

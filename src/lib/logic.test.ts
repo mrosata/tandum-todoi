@@ -265,6 +265,13 @@ describe('admins and soft deletes', () => {
     const after = [{ id: 'a', deletedAt: later }, rows[1], { id: 'c', deletedAt: later }];
     expect(toRestore(later, after).map((r) => r.id)).toEqual(['a', 'c']);
   });
+  it('matches members saved as "<sub>::<username>" or as the bare username', async () => {
+    const { isMember } = await import('../../amplify/functions/trash/plan');
+    const me = 'abc-123::google_117';
+    expect(isMember(['google_117'], me)).toBe(true);
+    expect(isMember(['abc-123::google_117'], me)).toBe(true);
+    expect(isMember(['google_999', null], me)).toBe(false);
+  });
   it('lets members and admins change a row, and nobody else', async () => {
     const { canChange } = await import('../../amplify/functions/trash/plan');
     expect(canChange(['u1::x', 'u2::y'], 'u1::x', false)).toBe(true);

@@ -18,6 +18,15 @@ export function toRestore<T extends Trashable>(stamp: string, rows: T[]): T[] {
   return rows.filter((r) => r.deletedAt === stamp);
 }
 
+/**
+ * Whether `me` ("<sub>::<username>") is in a members list. Stored members may be in that form or be
+ * just the username (that's how AppSync has been saving them), so both count.
+ */
+export function isMember(members: (string | null)[] | null | undefined, me: string): boolean {
+  const [sub, username] = me.split('::');
+  return (members ?? []).some((m) => !!m && (m === me || m === username || m === sub));
+}
+
 export function canChange(members: (string | null)[] | null | undefined, me: string, isAdmin: boolean): boolean {
-  return isAdmin || (members ?? []).includes(me);
+  return isAdmin || isMember(members, me);
 }
