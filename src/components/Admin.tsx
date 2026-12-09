@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchUserAttributes } from 'aws-amplify/auth';
-import { ArrowLeft, ChevronRight, RefreshCw, RotateCcw, ShieldCheck, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, ChevronRight, RefreshCw, RotateCcw, ShieldCheck, Trash2, X } from 'lucide-react';
 import { client, type Comment, type Space, type Task } from '../lib/data';
 import { ADMIN_GROUP, checkAdmin, useIsAdmin, type AdminCheck } from '../lib/admin';
 import { memberName } from '../lib/people';
 import { htmlToText } from '../lib/richtext';
 import { friendlyDue } from '../lib/dates';
+import { planMove } from '../lib/move';
 
 /**
  * Admin console at /admin. Admins (the "admins" Cognito group) can read every family, task and
@@ -113,6 +114,36 @@ export default function AdminConsole() {
           await client.models.Task.delete({ id: task.id });
         });
       },
+      moveTask: (task, target) => {
+        const subs = tasks.filter((t) => t.parentId === task.id);
+        const ids = new Set([task.id, ...subs.map((s) => s.id)]);
+        const coms = comments.filter((c) => ids.has(c.taskId));
+        const from = spaces.find((s) => s.id === task.spaceId);
+        const plan = planMove(task, subs, coms, target);
+        const parts = [
+          subs.length ? `${subs.length} subtask(s)` : '',
+          coms.length ? `${coms.length} comment(s)` : '',
+        ].filter(Boolean);
+        const lines = [
+          `Move "${task.title}"${parts.length ? ` with its ${parts.join(' and ')}` : ''} from "${from?.name ?? 'its family'}" to "${target.name}"?`,
+          `Only members of "${target.name}" will see it after this.`,
+          plan.unassigned.length
+            ? `It will be unassigned from ${plan.unassigned.map((e) => memberName(from, e)).join(', ')}, who ${plan.unassigned.length === 1 ? "isn't" : "aren't"} in that family.`
+            : '',
+        ].filter(Boolean);
+        if (!confirm(lines.join('\n\n'))) return Promise.resolve();
+        return act(async () => {
+          for (const c of plan.comments) {
+            const { errors } = await client.models.Comment.update(c);
+            if (errors?.length) throw new Error(errors[0].message);
+          }
+          // Children first, the task last: if something fails part-way, moving again finishes the job.
+          for (const t of plan.tasks) {
+            const { errors } = await client.models.Task.update(t);
+            if (errors?.length) throw new Error(errors[0].message);
+          }
+        });
+      },
       purgeSpace: (space) => {
         const own = tasks.filter((t) => t.spaceId === space.id);
         const coms = comments.filter((c) => c.spaceId === space.id);
@@ -132,7 +163,7 @@ export default function AdminConsole() {
         });
       },
     }),
-    [act, myEmail, tasks, comments],
+    [act, myEmail, tasks, comments, spaces],
   );
 
   if (admin === null) return <div className="loading">Checking access…</div>;
@@ -179,6 +210,7 @@ export default function AdminConsole() {
       ) : space ? (
         <FamilyDetail
           space={space}
+          families={spaces}
           tasks={tasks.filter((t) => t.spaceId === space.id)}
           comments={comments.filter((c) => c.spaceId === space.id)}
           actions={actions}
@@ -279,6 +311,8 @@ interface Actions {
   trash: (kind: 'task' | 'comment', id: string) => Promise<void>;
   restore: (kind: 'task' | 'comment', id: string) => Promise<void>;
   purgeTask: (t: Task) => Promise<void>;
+  /** Moves a top-level task, its subtasks and their comments to another family. */
+  moveTask: (t: Task, to: Space) => Promise<void>;
   purgeComment: (c: Comment) => Promise<void>;
   /** Resolves true if it went ahead (the person confirmed). */
   purgeSpace: (s: Space) => Promise<boolean>;
@@ -294,6 +328,7 @@ function BackLink() {
 
 function FamilyDetail({
   space,
+  families,
   tasks,
   comments,
   actions,
@@ -301,6 +336,8 @@ function FamilyDetail({
   onPurge,
 }: {
   space: Space;
+  /** Every family, for moving tasks between them. */
+  families: Space[];
   tasks: Task[];
   comments: Comment[];
   actions: Actions;
@@ -351,6 +388,7 @@ function FamilyDetail({
           <AdminTask
             key={t.id}
             space={space}
+            otherFamilies={families.filter((f) => f.id !== space.id)}
             task={t}
             subtasks={tasks.filter((s) => s.parentId === t.id)}
             comments={comments.filter((c) => c.taskId === t.id)}
@@ -403,12 +441,14 @@ function RowActions({
 
 function AdminTask({
   space,
+  otherFamilies,
   task,
   subtasks,
   comments,
   actions,
 }: {
   space: Space;
+  otherFamilies: Space[];
   task: Task;
   subtasks: Task[];
   comments: Comment[];
@@ -444,6 +484,7 @@ function AdminTask({
             onRestore={() => void actions.restore('task', task.id)}
             onPurge={() => void actions.purgeTask(task)}
           />
+          {otherFamilies.length > 0 && <MoveToFamily task={task} families={otherFamilies} actions={actions} />}
           {subtasks.length > 0 && (
             <>
               <h4>Subtasks</h4>
@@ -490,6 +531,26 @@ function AdminTask({
         </div>
       )}
     </li>
+  );
+}
+
+function MoveToFamily({ task, families, actions }: { task: Task; families: Space[]; actions: Actions }) {
+  const [to, setTo] = useState('');
+  const target = families.find((f) => f.id === to);
+  return (
+    <span className="admin-move">
+      <select value={to} onChange={(e) => setTo(e.target.value)} aria-label="Family to move this task to">
+        <option value="">Move to family…</option>
+        {families.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.name} ({(f.memberEmails ?? []).filter(Boolean).length} members)
+          </option>
+        ))}
+      </select>
+      <button className="ghost" disabled={!target} onClick={() => target && void actions.moveTask(task, target).then(() => setTo(''))}>
+        <ArrowRightLeft size={13} /> Move
+      </button>
+    </span>
   );
 }
 

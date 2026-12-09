@@ -310,3 +310,22 @@ describe('scheduling conflicts', () => {
     expect(c.has('t3')).toBe(false);
   });
 });
+
+describe('moving a task to another family', () => {
+  it('moves subtasks and comments too, with the new members, task last', async () => {
+    const { planMove } = await import('./move');
+    const target = { id: 'fam-b', members: ['u1', 'u3'], memberEmails: ['a@x.com', 'c@x.com'] };
+    const plan = planMove({ id: 't', assignee: 'a@x.com' }, [{ id: 's1', assignee: 'b@x.com' }, { id: 's2' }], [{ id: 'c1' }], target);
+    expect(plan.tasks.map((t) => t.id)).toEqual(['s1', 's2', 't']);
+    expect(plan.tasks.every((t) => t.spaceId === 'fam-b' && t.members.join() === 'u1,u3')).toBe(true);
+    expect(plan.comments).toEqual([{ id: 'c1', spaceId: 'fam-b', members: ['u1', 'u3'] }]);
+  });
+  it('unassigns people who are not in the new family, and keeps those who are', async () => {
+    const { planMove } = await import('./move');
+    const target = { id: 'fam-b', members: ['u1'], memberEmails: ['a@x.com'] };
+    const plan = planMove({ id: 't', assignee: 'a@x.com' }, [{ id: 's1', assignee: 'b@x.com' }], [], target);
+    expect(plan.tasks.find((t) => t.id === 't')).not.toHaveProperty('assignee');
+    expect(plan.tasks.find((t) => t.id === 's1')?.assignee).toBeNull();
+    expect(plan.unassigned).toEqual(['b@x.com']);
+  });
+});

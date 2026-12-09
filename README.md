@@ -58,7 +58,7 @@ A DynamoDB stream on the Comment table triggers the `notify` function, which sen
 
 ## Admins
 
-Admins can open **Settings → Admin console** (`/admin`) to see every family, task and comment, including deleted ones, and restore or permanently delete them.
+Admins can open **Settings → Admin console** (`/admin`) to see every family, task and comment, including deleted ones, restore or permanently delete them, and move a task (with its subtasks and comments) to another family.
 
 1. One-time: add the Amplify secret **`ADMIN_EMAILS`** (Hosting → Secrets → all branches), a comma-separated list such as
    `alice@example.com,bob@example.com`. It's a secret so the admins' addresses aren't published in this repo.
