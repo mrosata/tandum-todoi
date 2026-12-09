@@ -139,6 +139,62 @@ export async function getBusy(token: string, from: Date, to: Date): Promise<Inte
     .map((e) => ({ start: Date.parse(e.start!.dateTime!), end: Date.parse(e.end!.dateTime!) }));
 }
 
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  start: number; // epoch ms
+  end: number;
+  allDay: boolean;
+  /** Set on events Tandem created for a task. */
+  tandemTaskId?: string;
+  /** Free ("show as available") events don't block time. */
+  free: boolean;
+}
+
+/**
+ * Events on the primary calendar, with titles, for showing alongside planned tasks. They stay in
+ * this browser: nothing from someone's calendar is saved to Tandem.
+ */
+export async function getEvents(token: string, from: Date, to: Date): Promise<CalendarEvent[]> {
+  const params = new URLSearchParams({
+    timeMin: from.toISOString(),
+    timeMax: to.toISOString(),
+    singleEvents: 'true',
+    orderBy: 'startTime',
+    maxResults: '2500',
+    fields: 'items(id,summary,start,end,transparency,status,extendedProperties)',
+  });
+  const res = await gfetch(token, `/calendars/primary/events?${params}`);
+  const body = (await res.json()) as {
+    items?: {
+      id: string;
+      summary?: string;
+      start?: { dateTime?: string; date?: string };
+      end?: { dateTime?: string; date?: string };
+      transparency?: string;
+      status?: string;
+      extendedProperties?: { private?: Record<string, string> };
+    }[];
+  };
+  return (body.items ?? [])
+    .filter((e) => e.status !== 'cancelled' && (e.start?.dateTime || e.start?.date))
+    .map((e) => {
+      const allDay = !e.start?.dateTime;
+      // All-day dates are calendar days; read them as local midnight.
+      const at = (d?: { dateTime?: string; date?: string }) =>
+        d?.dateTime ? Date.parse(d.dateTime) : d?.date ? new Date(`${d.date}T00:00:00`).getTime() : 0;
+      return {
+        id: e.id,
+        title: e.summary || '(busy)',
+        start: at(e.start),
+        end: at(e.end),
+        allDay,
+        tandemTaskId: e.extendedProperties?.private?.tandemTaskId,
+        free: e.transparency === 'transparent',
+      };
+    });
+}
+
 export interface EventInput {
   taskId: string;
   title: string;

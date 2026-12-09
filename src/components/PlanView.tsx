@@ -3,7 +3,8 @@ import { updateTask, type Me, type Task } from '../lib/data';
 import { localScore } from '../lib/priority';
 import { schedule, type Interval, type ScheduleResult } from '../lib/scheduler';
 import type { Settings } from '../lib/settings';
-import { addDays, dayLabel, friendlyDue, isoDate, startOfDay, timeLabel } from '../lib/dates';
+import { addDays, dayLabel, isoDate, startOfDay, timeLabel } from '../lib/dates';
+import { CalendarAgenda } from './CalendarAgenda';
 import {
   connectGoogle,
   deleteEvent,
@@ -32,6 +33,8 @@ export function PlanView({ tasks, me, settings, onError }: Props) {
   const [reschedule, setReschedule] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [plan, setPlan] = useState<ScheduleResult | null>(null);
+  // Bumped after the schedule changes here, so the calendar reloads its events.
+  const [calendarVersion, setCalendarVersion] = useState(0);
 
   const scoped = useMemo(() => tasks.filter((t) => !t.done && inScope(t, me, settings.scheduleScope)), [tasks, me, settings.scheduleScope]);
   const scheduled = useMemo(
@@ -123,6 +126,7 @@ export function PlanView({ tasks, me, settings, onError }: Props) {
         });
       }
       setPlan(null);
+      setCalendarVersion((v) => v + 1);
     } catch (e) {
       onError((e as Error).message);
     } finally {
@@ -139,6 +143,7 @@ export function PlanView({ tasks, me, settings, onError }: Props) {
         if (token && t.calendarEventId) await deleteEvent(token, t.calendarEventId);
         await updateTask(t.id, { scheduledStart: null, scheduledEnd: null, calendarEventId: null });
       }
+      setCalendarVersion((v) => v + 1);
     } catch (e) {
       onError((e as Error).message);
     } finally {
@@ -230,25 +235,14 @@ export function PlanView({ tasks, me, settings, onError }: Props) {
         </div>
       )}
 
-      <div className="card">
-        <h3>Coming up</h3>
-        {scheduled.length === 0 ? (
-          <p className="muted">Nothing scheduled yet.</p>
-        ) : (
-          groups(
-            scheduled.map((t) => ({
-              start: Date.parse(t.scheduledStart!),
-              node: (
-                <div key={t.id} className="slot">
-                  <span className="time">{timeLabel(t.scheduledStart!)}</span>
-                  <span>{t.title}</span>
-                  {t.due && <span className="chip">due {friendlyDue(t.due)}</span>}
-                </div>
-              ),
-            })),
-          )
-        )}
-      </div>
+      <CalendarAgenda
+        scheduled={scheduled}
+        connected={connected}
+        horizonDays={settings.horizonDays}
+        reloadKey={calendarVersion}
+        onConnect={() => void connect()}
+        onError={onError}
+      />
     </section>
   );
 }

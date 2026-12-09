@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Last updated: December 7, 2026*
+*Last updated: December 8, 2026*
 
 Tandem ([tandem.rosata-panchanan.com](https://tandem.rosata-panchanan.com)) is a shared to-do list for families. This policy explains what information Tandem collects, how it's used, and the choices you have. It applies to the Tandem website and the app you can install from it.
 
@@ -28,7 +28,8 @@ Tandem ([tandem.rosata-panchanan.com](https://tandem.rosata-panchanan.com)) is a
 
 Connecting Google Calendar is optional. When you tap **Connect Google Calendar**, Tandem asks Google for permission to view and edit events in your calendars (the `calendar.events` permission), and uses it only to:
 
-- **Find your free time:** Tandem reads the start and end times of events on your primary calendar for the days it's planning, and whether each event marks you as busy. It doesn't request event titles, descriptions, locations or attendees.
+- **Find your free time:** Tandem reads the start and end times of events on your primary calendar for the days it's planning, and whether each event marks you as busy.
+- **Show your calendar next to your plan:** on the Plan tab, Tandem also reads each event's title, so you can see what's around your tasks and which event a task clashes with. Titles are shown only in your browser and are never saved by Tandem. It doesn't request event descriptions, locations or attendees, and it never changes events it didn't create.
 - **Add your planned tasks to your calendar:** when you tap **Apply** on a plan, Tandem creates an event for each task (titled with the task name). When you re-plan or clear the schedule, it updates or deletes only the events Tandem created.
 
 These calendar requests go **directly from your browser to Google**. The access Google grants lasts about an hour and is kept in your browser only for that session. It is never sent to or stored on Tandem's servers. On our side, Tandem saves only the scheduled time on each task and the ID of the calendar event it created for it.

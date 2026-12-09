@@ -290,3 +290,23 @@ describe('admins and soft deletes', () => {
     expect(canChange(null, 'u1::x', false)).toBe(false);
   });
 });
+
+describe('scheduling conflicts', () => {
+  const h = (n: number) => Date.UTC(2026, 11, 9, n);
+  const block = (id: string, a: number, b: number) => ({ id, title: id, start: h(a), end: h(b) });
+  it('treats back-to-back as fine and any overlap as a clash', async () => {
+    const { overlaps } = await import('./conflicts');
+    expect(overlaps(block('a', 9, 10), block('b', 10, 11))).toBe(false);
+    expect(overlaps(block('a', 9, 11), block('b', 10, 12))).toBe(true);
+    expect(overlaps(block('a', 9, 12), block('b', 10, 11))).toBe(true);
+  });
+  it('finds clashes with calendar events and with other tasks', async () => {
+    const { findConflicts } = await import('./conflicts');
+    const tasks = [block('t1', 9, 10), block('t2', 9.5 as number, 11), block('t3', 13, 14)];
+    const events = [block('dentist', 10, 12)];
+    const c = findConflicts(tasks, events);
+    expect(c.get('t1')?.map((x) => x.id)).toEqual(['t2']);
+    expect(c.get('t2')?.map((x) => x.id)).toEqual(['dentist', 't1']);
+    expect(c.has('t3')).toBe(false);
+  });
+});

@@ -2,6 +2,10 @@
 
 New features, newest first.
 
+## December 8, 2026
+
+- **See your calendar next to your plan, and catch clashes.** The Plan tab now shows your Google Calendar events (read-only) alongside the tasks Tandem scheduled. Tap **Move** on a task to change its time, and Tandem flags any task that overlaps a meeting or another task. See [Planning your week](#planning).
+
 ## December 7, 2026
 
 - **Deleted by mistake? It can be recovered.** Deleted tasks and comments now go to a trash instead of being erased, so the people who run Tandem can bring them back if you ask. They still disappear from the app for everyone right away.
