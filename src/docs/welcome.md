@@ -31,6 +31,7 @@ The tabs at the bottom take you around the app:
 
 - **Tasks**: your list. Add things at the top, tap a task to open it.
 - **Feed**: every comment in your family, newest at the bottom, like a chat.
+- **Moments**: milestones, achievements, birthdays and notes worth looking back on.
 - **Plan**: fit your tasks into your calendar for the week.
 - **Ask**: ask questions about your list (uses AI).
 - **Settings**: your family, your name, notifications, and planning hours.

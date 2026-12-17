@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchUserAttributes } from 'aws-amplify/auth';
 import { ArrowLeft, ArrowRightLeft, ChevronRight, RefreshCw, RotateCcw, ShieldCheck, Trash2, X } from 'lucide-react';
-import { client, type Comment, type Space, type Task } from '../lib/data';
+import { client, type Comment, type Moment, type Space, type Task } from '../lib/data';
 import { ADMIN_GROUP, checkAdmin, useIsAdmin, type AdminCheck } from '../lib/admin';
 import { memberName } from '../lib/people';
 import { htmlToText } from '../lib/richtext';
 import { friendlyDue } from '../lib/dates';
+import { kindLabel, longDate, personName } from '../lib/moments';
 import { planMove } from '../lib/move';
 
 /**
- * Admin console at /admin. Admins (the "admins" Cognito group) can read every family, task and
- * comment, including deleted ones. The server enforces this; the page just shows it.
+ * Admin console at /admin. Admins (the "admins" Cognito group) can read every family, task,
+ * comment and moment, including deleted ones. The server enforces this; the page just shows it.
  *
  * Data is loaded once (and on Refresh) rather than live: it's a small app and a handful of admins.
  */
 type View = 'families' | 'deleted';
-type TaskFilter = 'open' | 'done' | 'deleted' | 'all';
+type TaskFilter = 'open' | 'done' | 'deleted' | 'all' | 'moments';
 
 interface Page<T> {
   data: T[];
@@ -45,6 +46,7 @@ export default function AdminConsole() {
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
+  const [moments, setMoments] = useState<Moment[]>([]);
   const [myEmail, setMyEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,14 +57,16 @@ export default function AdminConsole() {
     setLoading(true);
     setError(null);
     try {
-      const [s, t, c] = await Promise.all([
+      const [s, t, c, m] = await Promise.all([
         listAll<Space>((nextToken) => client.models.Space.list({ limit: 1000, nextToken })),
         listAll<Task>((nextToken) => client.models.Task.list({ limit: 1000, nextToken })),
         listAll<Comment>((nextToken) => client.models.Comment.list({ limit: 1000, nextToken })),
+        listAll<Moment>((nextToken) => client.models.Moment.list({ limit: 1000, nextToken })),
       ]);
       setSpaces(s.sort((a, b) => a.name.localeCompare(b.name)));
       setTasks(t);
       setComments(c);
+      setMoments(m);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -147,10 +151,15 @@ export default function AdminConsole() {
       purgeSpace: (space) => {
         const own = tasks.filter((t) => t.spaceId === space.id);
         const coms = comments.filter((c) => c.spaceId === space.id);
-        const what = own.length || coms.length ? ` with its ${own.length} task(s) and ${coms.length} comment(s)` : '';
+        const moms = moments.filter((m) => m.spaceId === space.id);
+        const what =
+          own.length || coms.length || moms.length
+            ? ` with its ${own.length} task(s), ${coms.length} comment(s) and ${moms.length} moment(s)`
+            : '';
         if (!confirm(`Permanently delete the family "${space.name}"${what}? This can't be undone.`)) return Promise.resolve(false);
         return act(async () => {
           await Promise.all(coms.map((c) => client.models.Comment.delete({ id: c.id })));
+          await Promise.all(moms.map((m) => client.models.Moment.delete({ id: m.id })));
           await Promise.all(own.map((t) => client.models.Task.delete({ id: t.id })));
           const { errors } = await client.models.Space.delete({ id: space.id });
           if (errors?.length) throw new Error(errors[0].message);
@@ -162,8 +171,15 @@ export default function AdminConsole() {
           await client.models.Comment.delete({ id: c.id });
         });
       },
+      purgeMoment: (m) => {
+        if (!confirm(`Permanently delete "${m.title}"? This can't be undone.`)) return Promise.resolve();
+        return act(async () => {
+          const { errors } = await client.models.Moment.delete({ id: m.id });
+          if (errors?.length) throw new Error(errors[0].message);
+        });
+      },
     }),
-    [act, myEmail, tasks, comments, spaces],
+    [act, myEmail, tasks, comments, moments, spaces],
   );
 
   if (admin === null) return <div className="loading">Checking access…</div>;
@@ -177,7 +193,7 @@ export default function AdminConsole() {
   }
 
   const space = spaces.find((s) => s.id === spaceId) ?? null;
-  const deletedCount = tasks.filter((t) => t.deletedAt).length + comments.filter((c) => c.deletedAt).length;
+  const deletedCount = [...tasks, ...comments, ...moments].filter((x) => x.deletedAt).length;
 
   return (
     <div className="admin">
@@ -192,6 +208,7 @@ export default function AdminConsole() {
       </div>
       <p className="muted">
         {spaces.length} families · {tasks.filter((t) => !t.deletedAt).length} tasks · {comments.filter((c) => !c.deletedAt).length} comments ·{' '}
+        {moments.filter((m) => !m.deletedAt).length} moments ·{' '}
         {deletedCount} in the trash
       </p>
       {error && <div className="admin-error">{error}</div>}
@@ -206,13 +223,14 @@ export default function AdminConsole() {
       </div>
 
       {view === 'deleted' ? (
-        <DeletedList spaces={spaces} tasks={tasks} comments={comments} actions={actions} />
+        <DeletedList spaces={spaces} tasks={tasks} comments={comments} moments={moments} actions={actions} />
       ) : space ? (
         <FamilyDetail
           space={space}
           families={spaces}
           tasks={tasks.filter((t) => t.spaceId === space.id)}
           comments={comments.filter((c) => c.spaceId === space.id)}
+          moments={moments.filter((m) => m.spaceId === space.id)}
           actions={actions}
           onBack={() => setSpaceId(null)}
           onPurge={() => void actions.purgeSpace(space).then((done) => done && setSpaceId(null))}
@@ -308,12 +326,13 @@ function NotAdmin() {
 }
 
 interface Actions {
-  trash: (kind: 'task' | 'comment', id: string) => Promise<void>;
-  restore: (kind: 'task' | 'comment', id: string) => Promise<void>;
+  trash: (kind: 'task' | 'comment' | 'moment', id: string) => Promise<void>;
+  restore: (kind: 'task' | 'comment' | 'moment', id: string) => Promise<void>;
   purgeTask: (t: Task) => Promise<void>;
   /** Moves a top-level task, its subtasks and their comments to another family. */
   moveTask: (t: Task, to: Space) => Promise<void>;
   purgeComment: (c: Comment) => Promise<void>;
+  purgeMoment: (m: Moment) => Promise<void>;
   /** Resolves true if it went ahead (the person confirmed). */
   purgeSpace: (s: Space) => Promise<boolean>;
 }
@@ -331,6 +350,7 @@ function FamilyDetail({
   families,
   tasks,
   comments,
+  moments,
   actions,
   onBack,
   onPurge,
@@ -340,6 +360,7 @@ function FamilyDetail({
   families: Space[];
   tasks: Task[];
   comments: Comment[];
+  moments: Moment[];
   actions: Actions;
   onBack: () => void;
   onPurge: () => void;
@@ -377,26 +398,37 @@ function FamilyDetail({
         </span>
       </div>
       <div className="segmented admin-tabs">
-        {(['open', 'done', 'deleted', 'all'] as TaskFilter[]).map((f) => (
+        {(['open', 'done', 'deleted', 'all', 'moments'] as TaskFilter[]).map((f) => (
           <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
             {f[0].toUpperCase() + f.slice(1)}
           </button>
         ))}
       </div>
-      <ul className="admin-list">
-        {top.map((t) => (
-          <AdminTask
-            key={t.id}
-            space={space}
-            otherFamilies={families.filter((f) => f.id !== space.id)}
-            task={t}
-            subtasks={tasks.filter((s) => s.parentId === t.id)}
-            comments={comments.filter((c) => c.taskId === t.id)}
-            actions={actions}
-          />
-        ))}
-        {!top.length && <li className="muted">Nothing here.</li>}
-      </ul>
+      {filter === 'moments' ? (
+        <ul className="admin-list">
+          {[...moments]
+            .sort((a, b) => b.date.localeCompare(a.date))
+            .map((m) => (
+              <AdminMoment key={m.id} space={space} moment={m} actions={actions} />
+            ))}
+          {!moments.length && <li className="muted">Nothing here.</li>}
+        </ul>
+      ) : (
+        <ul className="admin-list">
+          {top.map((t) => (
+            <AdminTask
+              key={t.id}
+              space={space}
+              otherFamilies={families.filter((f) => f.id !== space.id)}
+              task={t}
+              subtasks={tasks.filter((s) => s.parentId === t.id)}
+              comments={comments.filter((c) => c.taskId === t.id)}
+              actions={actions}
+            />
+          ))}
+          {!top.length && <li className="muted">Nothing here.</li>}
+        </ul>
+      )}
     </div>
   );
 }
@@ -534,6 +566,28 @@ function AdminTask({
   );
 }
 
+function AdminMoment({ space, moment, actions, showFamily }: { space: Space | undefined; moment: Moment; actions: Actions; showFamily?: boolean }) {
+  const people = (moment.people ?? []).filter((p): p is string => !!p).map((p) => personName(space, p));
+  return (
+    <li className="admin-deleted">
+      <span className="muted">
+        {showFamily ? `${space?.name ?? 'Unknown family'} · ` : ''}
+        {kindLabel(moment.kind).toLowerCase()} · {longDate(moment.date)}
+        {people.length ? ` · ${people.join(', ')}` : ''}
+      </span>
+      <strong>{moment.title}</strong>
+      {moment.details && <span className="admin-notes">{moment.details}</span>}
+      {moment.deletedAt && <DeletedBadge space={space} at={moment.deletedAt} by={moment.deletedBy} />}
+      <RowActions
+        deleted={!!moment.deletedAt}
+        onTrash={() => void actions.trash('moment', moment.id)}
+        onRestore={() => void actions.restore('moment', moment.id)}
+        onPurge={() => void actions.purgeMoment(moment)}
+      />
+    </li>
+  );
+}
+
 function MoveToFamily({ task, families, actions }: { task: Task; families: Space[]; actions: Actions }) {
   const [to, setTo] = useState('');
   const target = families.find((f) => f.id === to);
@@ -559,11 +613,13 @@ function DeletedList({
   spaces,
   tasks,
   comments,
+  moments,
   actions,
 }: {
   spaces: Space[];
   tasks: Task[];
   comments: Comment[];
+  moments: Moment[];
   actions: Actions;
 }) {
   const byId = new Map(spaces.map((s) => [s.id, s]));
@@ -574,6 +630,7 @@ function DeletedList({
   const rows = [
     ...deletedTasks.map((t) => ({ kind: 'task' as const, at: t.deletedAt!, task: t })),
     ...deletedComments.map((c) => ({ kind: 'comment' as const, at: c.deletedAt!, comment: c })),
+    ...moments.filter((m) => m.deletedAt).map((m) => ({ kind: 'moment' as const, at: m.deletedAt!, moment: m })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
   if (!rows.length) return <p className="muted">The trash is empty.</p>;
@@ -597,6 +654,9 @@ function DeletedList({
               />
             </li>
           );
+        }
+        if (r.kind === 'moment') {
+          return <AdminMoment key={r.moment.id} space={byId.get(r.moment.spaceId)} moment={r.moment} actions={actions} showFamily />;
         }
         const c = r.comment;
         const space = byId.get(c.spaceId);

@@ -1,8 +1,8 @@
 # Families
 
-A **family** is a private, shared list. Everyone in it can see and edit all of its tasks and comments. Nobody else can see anything, and the only way in is an invite.
+A **family** is a private, shared list. Everyone in it can see and edit all of its tasks and moments, and see its comments. Nobody else can see anything, and the only way in is an invite.
 
-You can belong to more than one family, for example your household and a separate one with your parents. Each has its own tasks, comments, and members.
+You can belong to more than one family, for example your household and a separate one with your parents. Each has its own tasks, comments, moments, and members.
 
 ## Your first family
 
@@ -22,7 +22,7 @@ The invite screen also shows a short **code**. Someone who already has the app o
 
 ## Switch between families
 
-Tap your picture at the top right and pick a family. Everything (tasks, Feed, Plan, Ask) switches to that family.
+Tap your picture at the top right and pick a family. Everything (tasks, Feed, Moments, Plan, Ask) switches to that family.
 
 Notifications arrive from all your families. Tapping one takes you straight to the right family and task.
 
@@ -39,4 +39,4 @@ Members see each other by name in comments and mentions. Tandem uses the name fr
 
 ## Leave a family
 
-Go to **Settings → Family → Leave family**. You'll immediately lose access to its tasks and comments until someone invites you again. You can't leave your only family, or a family where you're the only member.
+Go to **Settings → Family → Leave family**. You'll immediately lose access to its tasks, comments, and moments until someone invites you again. You can't leave your only family, or a family where you're the only member.

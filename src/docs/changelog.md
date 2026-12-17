@@ -2,6 +2,10 @@
 
 New features, newest first.
 
+## December 17, 2026
+
+- **Moments: a place for what's worth remembering.** The new Moments tab keeps your family's milestones, achievements and notes by date, from a first lost tooth to the dog's weight. Link them to people (or pets, no account needed) and tags, then search to look back. Birthdays and anniversaries can repeat every year. See [Moments](#moments).
+
 ## December 8, 2026
 
 - **See your calendar next to your plan, and catch clashes.** The Plan tab now shows your Google Calendar events (read-only) alongside the tasks Tandem scheduled. Tap **Move** on a task to change its time, and Tandem flags any task that overlaps a meeting or another task. See [Planning your week](#planning).

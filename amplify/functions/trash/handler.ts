@@ -27,15 +27,17 @@ export const handler = async (event: AppSyncResolverEvent<Args>): Promise<string
   const me = `${identity.sub}::${identity.username}`;
   const isAdmin = (identity.groups ?? []).includes(ADMIN_GROUP);
   const { kind, id } = event.arguments;
-  if (kind !== 'task' && kind !== 'comment') throw new Error('kind must be "task" or "comment"');
+  if (kind !== 'task' && kind !== 'comment' && kind !== 'moment') throw new Error('kind must be "task", "comment" or "moment"');
 
   if (event.info.fieldName === 'restore') {
     if (!isAdmin) throw new Error('Only admins can restore deleted items');
+    if (kind === 'moment') return restoreMoment(id);
     return kind === 'task' ? restoreTask(id) : restoreComment(id);
   }
   // Who deleted it, for admins to see. The email comes from the app; fall back to the account ID.
   const by = String(event.arguments.email ?? '').trim().toLowerCase() || me;
   const stamp = new Date().toISOString();
+  if (kind === 'moment') return trashMoment(id, me, isAdmin, by, stamp);
   return kind === 'task' ? trashTask(id, me, isAdmin, by, stamp) : trashComment(id, me, isAdmin, by, stamp);
 };
 
@@ -59,6 +61,13 @@ async function trashComment(id: string, me: string, isAdmin: boolean, by: string
   const { data: comment } = await client.models.Comment.get({ id });
   if (!comment || !canChange(comment.members, me, isAdmin)) throw new Error('Comment not found');
   if (!comment.deletedAt) await client.models.Comment.update({ id, deletedAt: stamp, deletedBy: by });
+  return id;
+}
+
+async function trashMoment(id: string, me: string, isAdmin: boolean, by: string, stamp: string): Promise<string> {
+  const { data: moment } = await client.models.Moment.get({ id });
+  if (!moment || !canChange(moment.members, me, isAdmin)) throw new Error('Moment not found');
+  if (!moment.deletedAt) await client.models.Moment.update({ id, deletedAt: stamp, deletedBy: by });
   return id;
 }
 
@@ -89,6 +98,13 @@ async function restoreComment(id: string): Promise<string> {
   const { data: task } = await client.models.Task.get({ id: comment.taskId });
   if (task?.deletedAt) throw new Error('Its task is deleted. Restore the task instead.');
   await client.models.Comment.update({ id, deletedAt: null, deletedBy: null });
+  return id;
+}
+
+async function restoreMoment(id: string): Promise<string> {
+  const { data: moment } = await client.models.Moment.get({ id });
+  if (!moment) throw new Error('Moment not found');
+  if (moment.deletedAt) await client.models.Moment.update({ id, deletedAt: null, deletedBy: null });
   return id;
 }
 

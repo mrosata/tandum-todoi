@@ -5,6 +5,7 @@ import organizing from './organizing.md?raw';
 import taskDetails from './task-details.md?raw';
 import comments from './comments.md?raw';
 import notifications from './notifications.md?raw';
+import moments from './moments.md?raw';
 import voice from './voice.md?raw';
 import planning from './planning.md?raw';
 import ai from './ai.md?raw';
@@ -32,6 +33,7 @@ export const PAGES: DocPage[] = [
   { slug: 'task-details', title: 'Notes & subtasks', group: 'Tasks', md: taskDetails },
   { slug: 'comments', title: 'Comments & Feed', group: 'Together', md: comments },
   { slug: 'notifications', title: 'Notifications', group: 'Together', md: notifications },
+  { slug: 'moments', title: 'Moments', group: 'Together', md: moments },
   { slug: 'voice', title: 'Voice input', group: 'Together', md: voice },
   { slug: 'planning', title: 'Planning your week', group: 'Planning & AI', md: planning },
   { slug: 'ai', title: 'AI features', group: 'Planning & AI', md: ai },

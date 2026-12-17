@@ -11,6 +11,7 @@ export const client = generateClient<Schema>();
 export type Task = Schema['Task']['type'];
 export type Space = Schema['Space']['type'];
 export type Comment = Schema['Comment']['type'];
+export type Moment = Schema['Moment']['type'];
 export type TaskPatch = Partial<Omit<Task, 'id' | 'createdAt' | 'updatedAt'>>;
 
 export interface Me {
@@ -71,6 +72,54 @@ export function useComments(spaceId: string | undefined): Comment[] {
     return () => sub.unsubscribe();
   }, [spaceId]);
   return comments;
+}
+
+/** Live list of a family's moments. `loaded` tells "none yet" from "still loading". */
+export function useMoments(spaceId: string): { moments: Moment[]; loaded: boolean } {
+  const [state, setState] = useState<{ moments: Moment[]; loaded: boolean }>({ moments: [], loaded: false });
+  useEffect(() => {
+    setState({ moments: [], loaded: false });
+    const sub = client.models.Moment.observeQuery({ filter: { spaceId: { eq: spaceId } } }).subscribe({
+      next: ({ items, isSynced }) => {
+        const moments = items.filter((m) => !m.deletedAt);
+        setState({ moments, loaded: isSynced || moments.length > 0 });
+      },
+      error: (e) => console.error(e),
+    });
+    return () => sub.unsubscribe();
+  }, [spaceId]);
+  return state;
+}
+
+export interface MomentFields {
+  title: string;
+  date: string;
+  kind: string;
+  repeats: string | null;
+  details: string | null;
+  people: string[];
+  tags: string[];
+}
+
+export async function createMoment(space: Space, fields: MomentFields, authorEmail: string): Promise<void> {
+  const { errors } = await client.models.Moment.create({
+    ...fields,
+    spaceId: space.id,
+    authorEmail,
+    members: (space.members ?? []).filter((m): m is string => !!m),
+  });
+  if (errors?.length) throw new Error(errors[0].message);
+}
+
+export async function updateMoment(id: string, fields: MomentFields): Promise<void> {
+  const { errors } = await client.models.Moment.update({ id, ...fields });
+  if (errors?.length) throw new Error(errors[0].message);
+}
+
+/** Moves a moment to the trash. Only an admin can bring it back. */
+export async function deleteMoment(id: string, email: string): Promise<void> {
+  const { errors } = await client.mutations.softDelete({ kind: 'moment', id, email });
+  if (errors?.length) throw new Error(errors[0].message);
 }
 
 export async function addComment(

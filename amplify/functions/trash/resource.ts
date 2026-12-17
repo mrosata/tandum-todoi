@@ -2,7 +2,7 @@ import { defineFunction } from '@aws-amplify/backend';
 
 /**
  * Soft deletes. Handles two mutations:
- * - softDelete: a member (or admin) moves a task, with its subtasks and comments, or a comment to the trash.
+ * - softDelete: a member (or admin) moves a task, with its subtasks and comments, a comment, or a moment to the trash.
  * - restore: an admin brings it back.
  * Deleted rows keep their data, stamped with deletedAt/deletedBy, which members can't change.
  */

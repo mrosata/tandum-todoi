@@ -6,7 +6,7 @@ import { leaveSpace } from '../functions/leave-space/resource';
 import { trash } from '../functions/trash/resource';
 
 /**
- * Soft-delete stamp shared by Task and Comment. Members can read it (so the app can hide deleted rows)
+ * Soft-delete stamp shared by Task, Comment and Moment. Members can read it (so the app can hide deleted rows)
  * but never write it: deleting goes through the softDelete mutation, and only admins can restore.
  * Functions with allow.resource access (trash) bypass these rules.
  */
@@ -17,10 +17,10 @@ const deletedByField = () =>
 
 /**
  * Admins: anyone whose token carries the Cognito group "admins" (added at sign-in by the admin-claims
- * trigger) can read and change every family, task and comment, including deleted ones.
+ * trigger) can read and change every family, task, comment and moment, including deleted ones.
  *
  * Sharing model: a Space (e.g. "Home") has a list of members. Every Task carries a copy of
- * its space's member list (as does every Comment), so anyone in the space can read and edit it. Owner strings use
+ * its space's member list (as does every Comment and Moment), so anyone in the space can read and edit it. Owner strings use
  * Amplify's default identity format: "<sub>::<username>".
  */
 const schema = a
@@ -78,6 +78,28 @@ const schema = a
       .secondaryIndexes((index) => [index('spaceId'), index('taskId')])
       .authorization((allow) => [allow.ownersDefinedIn('members').to(['create', 'read', 'update']), allow.group('admins')]),
 
+    /**
+     * Something worth remembering on a date: a milestone, an achievement, or a plain note or fact.
+     * Yearly ones (birthdays, anniversaries) keep their original date; the app works out the next one.
+     */
+    Moment: a
+      .model({
+        spaceId: a.id().required(),
+        title: a.string().required(),
+        date: a.date().required(), // when it happened, or the first time for yearly ones
+        kind: a.string().required(), // milestone | achievement | note
+        repeats: a.string(), // "yearly", or empty for a one-off
+        details: a.string(), // plain text
+        people: a.string().array(), // a member's email, or a name for anyone without an account (a child, a pet)
+        tags: a.string().array(), // lowercase, no leading #
+        authorEmail: a.string(),
+        members: a.string().array(),
+        deletedAt: deletedField(),
+        deletedBy: deletedByField(),
+      })
+      .secondaryIndexes((index) => [index('spaceId')])
+      .authorization((allow) => [allow.ownersDefinedIn('members').to(['create', 'read', 'update']), allow.group('admins')]),
+
     /** A browser or installed app that wants push notifications. Only its owner can see it. */
     PushDevice: a
       .model({
@@ -107,8 +129,8 @@ const schema = a
       .handler(a.handler.function(leaveSpace)),
 
     /**
-     * Moves a task (with its subtasks and comments) or a comment to the trash. Members of its family
-     * and admins only; checked in the function. kind: "task" | "comment".
+     * Moves a task (with its subtasks and comments), a comment or a moment to the trash. Members of its
+     * family and admins only; checked in the function. kind: "task" | "comment" | "moment".
      */
     softDelete: a
       .mutation()
@@ -117,7 +139,7 @@ const schema = a
       .authorization((allow) => [allow.authenticated()])
       .handler(a.handler.function(trash)),
 
-    /** Takes a task (with what was deleted along with it) or a comment out of the trash. Admins only. */
+    /** Takes a task (with what was deleted along with it), a comment or a moment out of the trash. Admins only. */
     restore: a
       .mutation()
       .arguments({ kind: a.string().required(), id: a.id().required() })

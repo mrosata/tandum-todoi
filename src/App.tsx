@@ -4,7 +4,7 @@ import { AuthPage } from './components/AuthPage';
 import { fetchUserAttributes, getCurrentUser, signOut as amplifySignOut } from 'aws-amplify/auth';
 import { Hub } from 'aws-amplify/utils';
 import '@aws-amplify/ui-react/styles.css';
-import { CalendarDays, ListChecks, MessagesSquare, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
+import { BookHeart, CalendarDays, ListChecks, MessagesSquare, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
 import { createFamily, joinFamily, setMyProfile, useComments, useSpaces, useTasks, type Me } from './lib/data';
 import { memberName, parseProfiles } from './lib/people';
 import { CreateFamilyDialog, FamilySwitcher, InviteDialog, JoinFamilyDialog, type FamilyDialog } from './components/Family';
@@ -14,12 +14,13 @@ import { disablePush, usePush } from './lib/push';
 import { loadSettings, saveSettings, type Settings } from './lib/settings';
 import { Capture } from './components/Capture';
 import { TaskList } from './components/TaskList';
+import { MomentsView } from './components/MomentsView';
 import { PlanView } from './components/PlanView';
 import { AskView } from './components/AskView';
 import { SettingsView } from './components/SettingsView';
 import { BrandMark } from './components/BrandMark';
 
-type Tab = 'tasks' | 'feed' | 'plan' | 'ask' | 'settings';
+type Tab = 'tasks' | 'feed' | 'moments' | 'plan' | 'ask' | 'settings';
 const ACTIVE_KEY = 'tandem.activeSpace';
 const PENDING_JOIN_KEY = 'tandem.pendingJoin';
 
@@ -351,6 +352,7 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
             onError={setError}
           />
         )}
+        {tab === 'moments' && <MomentsView key={space.id} space={space} me={me2} />}
         {tab === 'plan' && <PlanView tasks={tasks} me={me2} settings={settings} onError={setError} />}
         {tab === 'ask' && <AskView tasks={tasks} onError={setError} />}
         {tab === 'settings' && (
@@ -394,6 +396,7 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
           [
             ['tasks', ListChecks, 'Tasks'],
             ['feed', MessagesSquare, 'Feed'],
+            ['moments', BookHeart, 'Moments'],
             ['plan', CalendarDays, 'Plan'],
             ['ask', Sparkles, 'Ask'],
             ['settings', SettingsIcon, 'Settings'],

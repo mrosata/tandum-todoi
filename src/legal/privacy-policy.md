@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Last updated: December 8, 2026*
+*Last updated: December 17, 2026*
 
 Tandem ([tandem.rosata-panchanan.com](https://tandem.rosata-panchanan.com)) is a shared to-do list for families. This policy explains what information Tandem collects, how it's used, and the choices you have. It applies to the Tandem website and the app you can install from it.
 
@@ -22,6 +22,7 @@ Tandem ([tandem.rosata-panchanan.com](https://tandem.rosata-panchanan.com)) is a
 
 - Tasks and everything in them: titles, notes, tags, priorities, due dates, time estimates, who a task is assigned to, subtasks, and scheduled times.
 - Comments, including @mentions.
+- Moments: titles, dates, details, tags, and the names of the people or pets they're about. This can include people who don't use Tandem, such as your children, and personal dates such as birthdays, if you choose to add them.
 - Your families: their names, who belongs to each one, the display name you choose, and invite codes.
 
 ### Google Calendar (only if you choose to connect it)
@@ -59,7 +60,7 @@ We don't use your information for advertising, we don't sell it, and we don't bu
 
 ## AI features
 
-AI runs only when you tap a button marked ✨ or ask a question on the **Ask** tab. The text that feature needs, such as the note you want turned into tasks, or a short summary of your tasks for **Prioritize** and **Ask**, is sent to Amazon Bedrock (Amazon Nova models) in the same AWS account that runs Tandem. AWS states that Bedrock doesn't use this content to train models. Comments and Google Calendar data are never sent to AI models.
+AI runs only when you tap a button marked ✨ or ask a question on the **Ask** tab. The text that feature needs, such as the note you want turned into tasks, or a short summary of your tasks for **Prioritize** and **Ask**, is sent to Amazon Bedrock (Amazon Nova models) in the same AWS account that runs Tandem. AWS states that Bedrock doesn't use this content to train models. Comments, moments and Google Calendar data are never sent to AI models.
 
 ## Google user data
 
@@ -74,8 +75,8 @@ In particular, we:
 
 ## Who can see your information
 
-- **Members of your family** see everything in that family: its tasks, comments, member list, and each member's display name and email address. Families are private, and joining one requires an invite link or code.
-- **Tandem's administrators**, the people who run Tandem, can see every family's tasks, comments and member list, including items that were deleted, through an admin tool. They look only when you ask for help, for security, or when the law requires it, as described above.
+- **Members of your family** see everything in that family: its tasks, comments, moments, member list, and each member's display name and email address. Families are private, and joining one requires an invite link or code.
+- **Tandem's administrators**, the people who run Tandem, can see every family's tasks, comments, moments and member list, including items that were deleted, through an admin tool. They look only when you ask for help, for security, or when the law requires it, as described above.
 - **Service providers** that run Tandem for us: Amazon Web Services (hosting, database, sign-in, AI), and the push service built into your browser (from Apple, Google or Mozilla), which delivers notifications. A notification includes who commented, the task name, and the start of the comment.
 - **Your browser's speech recognition** transcribes what you say if you use the 🎙 button. Depending on your browser, your audio may go to its maker (for example Google or Apple). Tandem only receives the resulting text.
 - **When the law requires it**, or to protect people's safety or the service.
@@ -90,12 +91,12 @@ Tandem's data is stored by Amazon Web Services in the United States. It's encryp
 
 We keep your information while your account exists. You can at any time:
 
-- delete tasks and your own comments. Deleted items disappear from the app for everyone, but are kept in a trash that only administrators can see, so they can be recovered if deleted by mistake. To have something removed for good, contact us,
+- delete tasks, moments and your own comments. Deleted items disappear from the app for everyone, but are kept in a trash that only administrators can see, so they can be recovered if deleted by mistake. To have something removed for good, contact us,
 - leave a family,
 - turn notifications off for a device, or sign out (which also turns them off),
 - disconnect Google Calendar by closing the session, and revoke Tandem's access at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
-To delete your account and personal information, contact us (below). We'll do it within 30 days. Tasks and comments you added to a family that other people still use may be kept for them, with your name removed, unless you ask us to delete them too.
+To delete your account and personal information, contact us (below). We'll do it within 30 days. Tasks, comments and moments you added to a family that other people still use may be kept for them, with your name removed, unless you ask us to delete them too.
 
 ## Children
 

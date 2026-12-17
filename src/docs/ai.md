@@ -15,7 +15,7 @@ Only what that feature needs:
 
 - **Turn into tasks**: the text you typed, plus your family members' email addresses so it can assign tasks.
 - **Break into subtasks**: that task's title and notes.
-- **Prioritize** and **Ask**: a compact version of your tasks (title, due date, priority, time estimate, who it's assigned to, tags, and the first part of the notes). Comments are never sent.
+- **Prioritize** and **Ask**: a compact version of your tasks (title, due date, priority, time estimate, who it's assigned to, tags, and the first part of the notes). Comments and moments are never sent.
 
 The models are Amazon Nova, run through Amazon Bedrock in the same AWS account that hosts Tandem. AWS states that Bedrock doesn't use your prompts to train models.
 
