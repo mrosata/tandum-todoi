@@ -316,6 +316,35 @@ input.check:checked, .days input[type='checkbox']:checked, label.inline input[ty
 .prio-picker button:hover:not(:disabled) { background: none; color: var(--ink); }
 .prio-picker button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px var(--line); }
 
+/* Selecting several tasks */
+.select-btn { padding: 4px 10px; color: var(--muted); }
+.select-btn.on { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.task-row.selecting { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.task.selected > .task-row { background: var(--accent-soft); }
+input.check.pick { border-radius: 5px; }
+.prio-static { flex: none; width: 24px; height: 22px; display: grid; place-items: center; }
+@media (pointer: coarse) { .task-row { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
+.bulk-bar {
+  position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(70px + env(safe-area-inset-bottom));
+  width: min(560px, calc(100vw - 20px)); padding: 4px 6px 6px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow-pop);
+}
+.app:has(.bulk-bar) { padding-bottom: calc(200px + env(safe-area-inset-bottom)); }
+.app:has(.bulk-bar) .toast { bottom: calc(184px + env(safe-area-inset-bottom)); }
+.bulk-head { display: flex; align-items: center; gap: 10px; font-size: 0.87rem; }
+.bulk-count { font-weight: 600; font-variant-numeric: tabular-nums; }
+.bulk-head .link { min-height: 32px; }
+.bulk-all { margin-left: auto; padding-right: 8px !important; }
+.bulk-actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.bulk-actions > button, .bulk-actions > .menu-wrap > button {
+  width: 100%; flex-direction: column; gap: 3px; min-height: 48px; padding: 5px 2px; border: none; background: none; font-size: 0.74rem;
+}
+.bulk-bar .menu { top: auto; bottom: calc(100% + 6px); min-width: 210px; }
+.bulk-hint { margin-left: auto; color: var(--faint); font-size: 0.8rem; font-weight: 450; }
+.bulk-date { display: flex; gap: 6px; padding: 6px 4px 4px; margin-top: 4px; border-top: 1px solid var(--line); }
+.bulk-date input { flex: 1; min-width: 0; }
+.menu .bulk-date button { justify-content: center; background: var(--primary); }
+
 /* Task editor panel */
 .task-edit { padding: 4px 14px 16px 44px; display: flex; flex-direction: column; gap: 12px; }
 .title-input { font-size: 1.02rem; font-weight: 600; border-color: transparent; background: transparent; padding: 6px 8px; margin-left: -8px; width: calc(100% + 8px); }

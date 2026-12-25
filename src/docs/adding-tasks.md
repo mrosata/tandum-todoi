@@ -23,7 +23,7 @@ A weekday means the *next* one. If today is Saturday, `sat` means next Saturday.
 
 If you don't type a date, the task is due **one week from today**. The chip under the box shows that date marked *default*. That way nothing sits around forever without a date. For something with no real deadline, add `someday` and it's saved with no due date. You can change or remove a due date later by opening the task.
 
-**✨ Turn into tasks** works the same way: tasks without a date get the one-week default, unless what you wrote says there's no rush.
+**✨ Turn into tasks** works the same way: tasks without a date get the one-week default, unless what you wrote says there's no rush. A deadline you mention once, like *"before we leave tonight"*, applies to the whole list.
 
 ## Several tasks at once
 

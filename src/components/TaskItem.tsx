@@ -8,7 +8,8 @@ import { friendlyDue, timeLabel, daysUntil } from '../lib/dates';
 import { ageLabel, lingeringDays } from '../lib/due';
 import { extractTags, findTags, sameTags, uniqueTags } from '../lib/tags';
 import { htmlToText } from '../lib/richtext';
-import { PriorityMenu, PriorityPicker } from './Priority';
+import { useLongPress } from '../lib/longPress';
+import { PriorityIcon, PriorityMenu, PriorityPicker } from './Priority';
 import { TagChip, TagEditor } from './Tags';
 
 // The rich-text editor is loaded on demand, the first time a task is opened.
@@ -25,14 +26,20 @@ interface Props {
   me: Me;
   comments: Comment[];
   unreadIds: Set<string>;
+  /** Whether it's selected for a bulk change, or null when not selecting. */
+  selected: boolean | null;
+  onPick: (id: string, range?: boolean) => void;
   focused: boolean;
   onFocusHandled: () => void;
   onError: (m: string) => void;
 }
 
 export function TaskItem(props: Props) {
-  const { task, subtasks, space, showAiReason, allTags, activeTag, onTagClick, me, comments, unreadIds, focused, onFocusHandled, onError } = props;
-  const [open, setOpen] = useState(false);
+  const { task, subtasks, space, showAiReason, allTags, activeTag, onTagClick, me, comments, unreadIds, selected, onPick, focused, onFocusHandled, onError } = props;
+  const [expanded, setOpen] = useState(false);
+  const selecting = selected != null;
+  const open = expanded && !selecting;
+  const press = useLongPress(() => !selecting && onPick(task.id));
   const rowRef = useRef<HTMLLIElement>(null);
   const unread = comments.filter((c) => unreadIds.has(c.id)).length;
 
@@ -114,24 +121,51 @@ export function TaskItem(props: Props) {
   }
 
   return (
-    <li ref={rowRef} className={`task ${task.done ? 'done' : ''} ${open ? 'open' : ''}`}>
-      <div className="task-row">
-        <input
-          type="checkbox"
-          className="check"
-          aria-label={task.done ? 'Mark not done' : 'Mark done'}
-          checked={!!task.done}
-          onChange={() => void save({ done: !task.done, doneAt: task.done ? null : new Date().toISOString() })}
-        />
-        <PriorityMenu value={task.priority} onChange={(p) => void save({ priority: p })} />
+    <li ref={rowRef} className={`task ${task.done ? 'done' : ''} ${open ? 'open' : ''} ${selected ? 'selected' : ''}`}>
+      <div
+        className={`task-row ${selecting ? 'selecting' : ''}`}
+        {...press}
+        onClick={(e) => {
+          if (selecting) onPick(task.id, e.shiftKey);
+        }}
+      >
+        {selecting ? (
+          <input
+            type="checkbox"
+            className="check pick"
+            aria-label={`Select ${task.title}`}
+            checked={selected}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => onPick(task.id, (e.nativeEvent as MouseEvent).shiftKey)}
+          />
+        ) : (
+          <input
+            type="checkbox"
+            className="check"
+            aria-label={task.done ? 'Mark not done' : 'Mark done'}
+            checked={!!task.done}
+            onChange={() => void save({ done: !task.done, doneAt: task.done ? null : new Date().toISOString() })}
+          />
+        )}
+        {selecting ? (
+          <span className="prio-static">
+            <PriorityIcon level={task.priority} />
+          </span>
+        ) : (
+          <PriorityMenu value={task.priority} onChange={(p) => void save({ priority: p })} />
+        )}
         <div
           className="task-main"
-          role="button"
-          tabIndex={0}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          role={selecting ? undefined : 'button'}
+          tabIndex={selecting ? undefined : 0}
+          aria-expanded={selecting ? undefined : open}
+          onClick={(e) => {
+            if (selecting) return; // the row handles it
+            if (e.ctrlKey || e.metaKey) onPick(task.id);
+            else setOpen(!open);
+          }}
           onKeyDown={(e) => {
-            if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            if (!selecting && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault();
               setOpen(!open);
             }
@@ -180,7 +214,7 @@ export function TaskItem(props: Props) {
               </span>
             )}
             {tags.map((t) => (
-              <TagChip key={t} tag={t} active={activeTag === t} onClick={() => onTagClick(t)} />
+              <TagChip key={t} tag={t} active={activeTag === t} onClick={selecting ? undefined : () => onTagClick(t)} />
             ))}
           </span>
           {showAiReason && task.aiReason && !task.done && (
@@ -189,7 +223,7 @@ export function TaskItem(props: Props) {
             </span>
           )}
         </div>
-        <ChevronRight size={16} className="task-chevron" aria-hidden />
+        {!selecting && <ChevronRight size={16} className="task-chevron" aria-hidden />}
       </div>
 
       {open && (

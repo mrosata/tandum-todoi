@@ -4,10 +4,11 @@ import { localScore } from './priority';
 import { ageLabel, defaultDue, lingeringDays, resolveDue } from './due';
 import { findTags } from './tags';
 import { isUnread } from './seen';
-import type { Comment } from './data';
+import type { Comment, Task } from './data';
+import { undoPatch } from './bulk';
 import { htmlToText, toEditorHtml } from './richtext';
 import { schedule, subtract, type WorkSettings } from './scheduler';
-import { buildPrompt, extractJson } from '../../amplify/functions/ai/prompts';
+import { applySharedDue, buildPrompt, extractJson } from '../../amplify/functions/ai/prompts';
 
 // Saturday 2026-12-05, 10:07 local
 const NOW = new Date(2026, 11, 5, 10, 7);
@@ -128,6 +129,41 @@ describe('ai prompts', () => {
   });
   it('extracts JSON wrapped in fences and prose', () => {
     expect(extractJson('Sure!\n```json\n{"tasks":[{"title":"x"}]}\n```')).toEqual({ tasks: [{ title: 'x' }] });
+  });
+});
+
+describe('shared due date for a parsed list', () => {
+  it('covers every task without its own date', () => {
+    const r = applySharedDue({
+      sharedDue: '2026-12-24',
+      tasks: [{ title: 'Water the plants' }, { title: 'Call Mom', due: '2026-12-26' }, { title: 'Buy batteries', someday: true }, { title: 'Pack', due: null }],
+    });
+    expect(r).toEqual({
+      tasks: [
+        { title: 'Water the plants', due: '2026-12-24' },
+        { title: 'Call Mom', due: '2026-12-26' },
+        { title: 'Buy batteries', someday: true },
+        { title: 'Pack', due: '2026-12-24' },
+      ],
+    });
+  });
+  it('leaves tasks undated when there is no usable shared date', () => {
+    for (const sharedDue of [null, 'null', 'tonight', undefined]) {
+      expect(applySharedDue({ sharedDue, tasks: [{ title: 'x' }] })).toEqual({ tasks: [{ title: 'x' }] });
+    }
+  });
+});
+
+describe('bulk edit', () => {
+  const t = { id: '1', title: 'x', due: '2026-12-30', priority: 2 } as Task;
+  it('remembers the old values of the fields being changed', () => {
+    expect(undoPatch(t, { due: '2026-12-25' })).toEqual({ due: '2026-12-30' });
+    expect(undoPatch(t, { assignee: 'a@b.c' })).toEqual({ assignee: null });
+  });
+  it('skips tasks that already match', () => {
+    expect(undoPatch(t, { due: '2026-12-30' })).toBeNull();
+    expect(undoPatch(t, { assignee: null })).toBeNull();
+    expect(undoPatch({ ...t, done: true } as Task, { done: true, doneAt: 'later' })).toBeNull();
   });
 });
 

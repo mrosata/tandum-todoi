@@ -33,6 +33,18 @@ Open a task to set:
 
 Some things have no real deadline, like *buy batteries*. They can stay undated, but they're easy to forget. Once a task has gone **two weeks** with no due date and isn't done, it shows an amber ⌛ chip with how long it's been waiting (such as **⌛ 3w**). Open it to give it a date, finish it, or delete it.
 
+## Change several tasks at once
+
+1. On a phone, **press and hold** a task. Or tap **Select** above the list.
+2. Tap the other tasks you want, or **Select all** for everything in the current view.
+3. Use the bar at the bottom to set **Due**, **Priority** or **Who**, mark them **Done**, or **Delete** them.
+
+Your selection stays put after each change, so you can set a date and then assign the same tasks. Tap **Undo** to reverse the last change (not a delete). Tap **×** when you're finished.
+
+On a computer, **Ctrl/⌘+click** a task to start selecting, **Shift+click** to select a range, and press **Esc** to stop.
+
+Changing a task here doesn't change its subtasks' dates, priority or who they're assigned to. Deleting it does delete its subtasks.
+
 ## Views
 
 The buttons above the list switch what you see:

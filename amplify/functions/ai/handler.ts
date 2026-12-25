@@ -1,6 +1,6 @@
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
 import type { Schema } from '../../data/resource';
-import { buildPrompt, extractJson } from './prompts';
+import { applySharedDue, buildPrompt, extractJson } from './prompts';
 
 const bedrock = new BedrockRuntimeClient({});
 
@@ -19,7 +19,8 @@ export const handler: Schema['ai']['functionHandler'] = async (event) => {
   );
 
   const text = res.output?.message?.content?.map((c) => c.text ?? '').join('') ?? '';
-  const parsed = extractJson(text);
+  const raw = extractJson(text);
+  const parsed = mode === 'parse' ? applySharedDue(raw) : raw;
   console.log(JSON.stringify({ mode, modelId, usage: res.usage }));
   return JSON.stringify(parsed);
 };

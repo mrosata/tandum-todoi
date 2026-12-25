@@ -2,6 +2,11 @@
 
 New features, newest first.
 
+## December 25, 2026
+
+- **Change several tasks at once.** Press and hold a task (or tap **Select**), pick as many as you like, then set their date, priority or person, mark them done, or delete them together. There's an **Undo** if you change your mind. See [Priorities, tags & views](#organizing).
+- **One deadline for a whole list.** With **✨ Turn into tasks**, a deadline you mention once, like *"before we leave tonight"*, now applies to every task in the list. See [Adding tasks](#adding-tasks).
+
 ## December 17, 2026
 
 - **Moments: a place for what's worth remembering.** The new Moments tab keeps your family's milestones, achievements and notes by date, from a first lost tooth to the dog's weight. Link them to people (or pets, no account needed) and tags, then search to look back. Birthdays and anniversaries can repeat every year. See [Moments](#moments).

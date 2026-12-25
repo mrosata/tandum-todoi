@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { callAi, compactTask, updateTask, type Comment, type Me, type Space, type Task } from '../lib/data';
 import { isUnread, useSeen } from '../lib/seen';
 import { localScore } from '../lib/priority';
 import { daysUntil, isoDate } from '../lib/dates';
 import { TaskItem } from './TaskItem';
+import { BulkBar } from './BulkBar';
 import { TagChip } from './Tags';
-import { Sparkles } from 'lucide-react';
+import { ListChecks, Sparkles } from 'lucide-react';
 import { uniqueTags } from '../lib/tags';
 
 type Filter = 'today' | 'mine' | 'all' | 'done';
@@ -28,12 +29,23 @@ export function TaskList({ tasks, comments, space, me, focusId, onFocusHandled, 
   const [aiBusy, setAiBusy] = useState(false);
   const [tag, setTag] = useState<string | null>(null);
 
+  // Selected task ids while selecting several to change at once, or null when not selecting.
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const lastPicked = useRef<string | null>(null);
+  const stopSelecting = useCallback(() => setSelected(null), []);
+  useEffect(() => setSelected(null), [space.id]);
+  // Changing the view starts the selection over, so a bulk change never touches tasks you can't see.
+  const clearSelection = () => setSelected((cur) => cur && new Set());
+
   const allTags = useMemo(() => {
     const counts = new Map<string, number>();
     for (const t of tasks) if (!t.done) for (const g of uniqueTags(t.tags ?? [])) counts.set(g, (counts.get(g) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([g]) => g);
   }, [tasks]);
-  const toggleTag = (g: string) => setTag((cur) => (cur === g ? null : g));
+  const toggleTag = (g: string) => {
+    setTag((cur) => (cur === g ? null : g));
+    clearSelection();
+  };
 
   const seen = useSeen();
   const { commentsByTask, unreadIds } = useMemo(() => {
@@ -51,6 +63,7 @@ export function TaskList({ tasks, comments, space, me, focusId, onFocusHandled, 
     const t = focusId ? tasks.find((x) => x.id === focusId) : undefined;
     if (!t) return;
     setTag(null);
+    setSelected(null);
     setFilter(t.done ? 'done' : 'all');
   }, [focusId, tasks]);
 
@@ -63,8 +76,10 @@ export function TaskList({ tasks, comments, space, me, focusId, onFocusHandled, 
     const today = isoDate(new Date());
     const top = tasks
       .filter((t) => !t.parentId)
-      .filter((t) => !tag || uniqueTags(t.tags ?? []).includes(tag) || (subsByParent.get(t.id) ?? []).some((s) => s.tags?.includes(tag)))
+      .filter((t) => selected?.has(t.id) || !tag || uniqueTags(t.tags ?? []).includes(tag) || (subsByParent.get(t.id) ?? []).some((s) => s.tags?.includes(tag)))
       .filter((t) => {
+        // Selected tasks stay put after a change that would move them out of this view.
+        if (selected?.has(t.id)) return true;
         if (filter === 'done') return !!t.done;
         if (t.done) return false;
         if (filter === 'mine') return !t.assignee || t.assignee === me.email;
@@ -81,7 +96,21 @@ export function TaskList({ tasks, comments, space, me, focusId, onFocusHandled, 
         return localScore(b) - localScore(a);
       });
     return { top, subsByParent };
-  }, [tasks, filter, order, me.email, tag]);
+  }, [tasks, filter, order, me.email, tag, selected]);
+
+  const picked = selected ? top.filter((t) => selected.has(t.id)) : [];
+  const allPicked = top.length > 0 && picked.length === top.length;
+
+  /** Select or unselect a task (starting a selection if needed). With `range`, select everything from the last one to it. */
+  function pick(id: string, range = false) {
+    const next = new Set(selected);
+    const from = range ? top.findIndex((t) => t.id === lastPicked.current) : -1;
+    const to = top.findIndex((t) => t.id === id);
+    if (from >= 0) for (const t of top.slice(Math.min(from, to), Math.max(from, to) + 1)) next.add(t.id);
+    else if (!next.delete(id)) next.add(id);
+    lastPicked.current = id;
+    setSelected(next);
+  }
 
   async function aiPrioritize() {
     const open = tasks.filter((t) => !t.done && !t.parentId);
@@ -114,22 +143,35 @@ export function TaskList({ tasks, comments, space, me, focusId, onFocusHandled, 
       <div className="toolbar">
         <div className="segmented">
           {(['today', 'mine', 'all', 'done'] as Filter[]).map((f) => (
-            <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
+            <button key={f} className={filter === f ? 'on' : ''} onClick={() => {
+                setFilter(f);
+                clearSelection();
+              }}>
               {f === 'today' ? `Today${counts.today ? ` ${counts.today}` : ''}` : f === 'mine' ? 'Mine' : f === 'all' ? 'All' : 'Done'}
             </button>
           ))}
         </div>
-        {filter !== 'done' && (
-          <div className="toolbar-right">
-            <select value={order} onChange={(e) => setOrder(e.target.value as 'smart' | 'ai')} title="Sort order">
-              <option value="smart">Sort: urgency</option>
-              <option value="ai">Sort: AI rank</option>
-            </select>
-            <button className="ai" disabled={aiBusy} onClick={() => void aiPrioritize()}>
-              <Sparkles size={14} /> {aiBusy ? 'Ranking…' : 'Prioritize'}
-            </button>
-          </div>
-        )}
+        <div className="toolbar-right">
+          <button
+            className={`select-btn ${selected ? 'on' : ''}`}
+            aria-pressed={!!selected}
+            title="Select several tasks to change at once"
+            onClick={() => setSelected(selected ? null : new Set())}
+          >
+            <ListChecks size={15} /> Select
+          </button>
+          {filter !== 'done' && (
+            <>
+              <select value={order} onChange={(e) => setOrder(e.target.value as 'smart' | 'ai')} title="Sort order">
+                <option value="smart">Sort: urgency</option>
+                <option value="ai">Sort: AI rank</option>
+              </select>
+              <button className="ai" disabled={aiBusy} onClick={() => void aiPrioritize()}>
+                <Sparkles size={14} /> {aiBusy ? 'Ranking…' : 'Prioritize'}
+              </button>
+            </>
+          )}
+        </div>
       </div>
       {allTags.length > 0 && (
         <div className="tag-bar" aria-label="Filter by tag">
@@ -137,7 +179,7 @@ export function TaskList({ tasks, comments, space, me, focusId, onFocusHandled, 
             <TagChip key={g} tag={g} active={tag === g} onClick={() => toggleTag(g)} />
           ))}
           {tag && (
-            <button className="link small" onClick={() => setTag(null)}>
+            <button className="link small" onClick={() => tag && toggleTag(tag)}>
               Clear
             </button>
           )}
@@ -162,12 +204,25 @@ export function TaskList({ tasks, comments, space, me, focusId, onFocusHandled, 
               me={me}
               comments={commentsByTask.get(t.id) ?? NO_COMMENTS}
               unreadIds={unreadIds}
+              selected={selected ? selected.has(t.id) : null}
+              onPick={pick}
               focused={focusId === t.id}
               onFocusHandled={onFocusHandled}
               onError={onError}
             />
           ))}
         </ul>
+      )}
+      {selected && (
+        <BulkBar
+          picked={picked}
+          allPicked={allPicked}
+          onPickAll={() => setSelected(new Set(allPicked ? [] : top.map((t) => t.id)))}
+          onClose={stopSelecting}
+          space={space}
+          me={me}
+          onError={onError}
+        />
       )}
     </section>
   );
