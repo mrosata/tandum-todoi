@@ -10,4 +10,5 @@ This is the short version. The full, formal policy is at [Privacy Policy](/priva
 - **Notifications** store a delivery address for each device you turn them on for, and only you can see your devices. Turning notifications off or signing out removes it.
 - **AI** only runs when you tap a ✨ button. See [AI features](#ai) for exactly what's sent.
 - **Voice** is transcribed by your browser. Tandem only receives the text. See [Voice input](#voice).
+- **A copy of your lists** (families, tasks, comments and moments you've opened) is kept on your device so Tandem opens quickly. Signing out removes it.
 - **Read markers** (what's new for you) and your planning settings are stored on your device only.

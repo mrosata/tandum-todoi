@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarClock, Check, Signal, Trash2, Undo2, User, X, type LucideIcon } from 'lucide-react';
 import { deleteTask, updateTask, type Me, type Space, type Task } from '../lib/data';
-import { forEachLimited, undoPatch, type BulkPatch } from '../lib/bulk';
+import { forEachItem, undoPatch, type BulkPatch } from '../lib/bulk';
 import { addDays, dayLabel, isoDate } from '../lib/dates';
 import { memberName } from '../lib/people';
 import { PRIORITIES } from '../lib/priority';
@@ -54,7 +54,7 @@ export function BulkBar({ picked, allPicked, onPickAll, onClose, space, me, onEr
     });
     if (!changes.length) return;
     setBusy(true);
-    const failed = await forEachLimited(changes, (c) => updateTask(c.id, patch));
+    const failed = await forEachItem(changes, (c) => updateTask(c.id, patch));
     setBusy(false);
     const saved = changes.filter((c) => !failed.includes(c));
     setUndo(saved.length ? saved : null);
@@ -64,7 +64,7 @@ export function BulkBar({ picked, allPicked, onPickAll, onClose, space, me, onEr
   async function undoLast() {
     if (!undo) return;
     setBusy(true);
-    const failed = await forEachLimited(undo, (c) => updateTask(c.id, c.patch));
+    const failed = await forEachItem(undo, (c) => updateTask(c.id, c.patch));
     setBusy(false);
     setUndo(failed.length ? failed : null);
     if (failed.length) onError(`${plural(failed.length)} couldn't be changed back. Try again.`);
@@ -74,7 +74,7 @@ export function BulkBar({ picked, allPicked, onPickAll, onClose, space, me, onEr
     setMenu(null);
     if (!confirm(`Delete ${plural(picked.length)}, including any subtasks?`)) return;
     setBusy(true);
-    const failed = await forEachLimited(picked, (t) => deleteTask(t.id, me.email), 3);
+    const failed = await forEachItem(picked, (t) => deleteTask(t.id, me.email));
     setBusy(false);
     if (failed.length) onError(`${plural(failed.length)} couldn't be deleted. Try again.`);
     else onClose();

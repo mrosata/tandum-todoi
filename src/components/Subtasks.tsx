@@ -33,7 +33,10 @@ export function Subtasks({
       parentId: parent.id,
       priority: parent.priority,
       assignee: parent.assignee,
-    }).catch(fail);
+    }).catch((e) => {
+      setDraft((cur) => cur || title);
+      fail(e);
+    });
   }
 
   return (

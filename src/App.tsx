@@ -5,7 +5,19 @@ import { fetchUserAttributes, getCurrentUser, signOut as amplifySignOut } from '
 import { Hub } from 'aws-amplify/utils';
 import '@aws-amplify/ui-react/styles.css';
 import { BookHeart, CalendarDays, ListChecks, MessagesSquare, Settings as SettingsIcon, Sparkles, type LucideIcon } from 'lucide-react';
-import { createFamily, joinFamily, setMyProfile, useComments, useSpaces, useTasks, type Me } from './lib/data';
+import {
+  createFamily,
+  forgetLocalData,
+  joinFamily,
+  rememberedMe,
+  rememberMe,
+  setMyProfile,
+  useComments,
+  useSpaces,
+  useTasks,
+  type Me,
+} from './lib/data';
+import { isSaving, savesDone } from './lib/live';
 import { memberName, parseProfiles } from './lib/people';
 import { CreateFamilyDialog, FamilySwitcher, InviteDialog, JoinFamilyDialog, type FamilyDialog } from './components/Family';
 import { ensureFeedBaseline, isUnread, useSeen } from './lib/seen';
@@ -79,6 +91,11 @@ function Gate() {
   const { authStatus } = useAuthenticator((c) => [c.authStatus]);
   const signInError = useRedirectError();
   const [signingOut, setSigningOut] = useState(false);
+  // Someone was signed in here last time: open with what this device last saw while that's being checked.
+  const [returning] = useState(() => !!rememberedMe());
+  useEffect(() => {
+    if (authStatus === 'unauthenticated') forgetLocalData();
+  }, [authStatus]);
   // Show it's happening at once, then always end on the start page, whether or not Cognito's
   // logout redirect (used for Google accounts) takes over first.
   const signOutNow = (before: Promise<unknown>) => {
@@ -87,7 +104,10 @@ function Gate() {
       .catch(() => {})
       .then(() => amplifySignOut())
       .catch((e) => console.error('sign out', e))
-      .finally(() => location.assign('/'));
+      .finally(() => {
+        forgetLocalData();
+        location.assign('/');
+      });
   };
   if (signInError && authStatus !== 'authenticated') {
     return (
@@ -102,10 +122,11 @@ function Gate() {
       </div>
     );
   }
-  if (authStatus === 'configuring') return <div className="loading">Loading…</div>;
-  if (authStatus !== 'authenticated') return <AuthPage invited={!!localStorage.getItem(PENDING_JOIN_KEY)} />;
+  const admin = location.pathname.replace(/\/+$/, '') === '/admin';
+  if (authStatus === 'configuring' && (admin || !returning)) return <div className="loading">Loading…</div>;
+  if (authStatus === 'unauthenticated') return <AuthPage invited={!!localStorage.getItem(PENDING_JOIN_KEY)} />;
   if (signingOut) return <div className="loading">Signing out…</div>;
-  if (location.pathname.replace(/\/+$/, '') === '/admin') {
+  if (admin) {
     return (
       <Suspense fallback={<div className="loading">Loading admin console…</div>}>
         <AdminConsole />
@@ -116,7 +137,7 @@ function Gate() {
 }
 
 function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void }) {
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useState<Me | null>(rememberedMe);
   const [tab, setTab] = useState<Tab>('tasks');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -126,15 +147,41 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
   const creating = useRef(false);
 
   useEffect(() => {
-    void (async () => {
-      const u = await getCurrentUser();
-      const attrs = await fetchUserAttributes();
-      setMe({
-        owner: `${u.userId}::${u.username}`,
-        email: (attrs.email ?? '').toLowerCase(),
-        name: (attrs.name ?? attrs.given_name ?? '').trim(),
-      });
-    })();
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
+      try {
+        const u = await getCurrentUser();
+        const attrs = await fetchUserAttributes();
+        if (stopped) return;
+        const next: Me = {
+          owner: `${u.userId}::${u.username}`,
+          email: (attrs.email ?? '').toLowerCase(),
+          name: (attrs.name ?? attrs.given_name ?? '').trim(),
+        };
+        const last = rememberedMe();
+        if (last && last.owner !== next.owner) forgetLocalData(); // a different account
+        rememberMe(next);
+        setMe((cur) => (cur && cur.owner === next.owner && cur.email === next.email && cur.name === next.name ? cur : next));
+      } catch (e) {
+        console.error(e);
+        if (!stopped) timer = setTimeout(() => void load(), 4000);
+      }
+    };
+    void load();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, []);
+
+  // Changes show before they're saved, so on browsers that support it, warn before closing mid-save.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (isSaving()) e.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
   }, []);
 
   const [dialog, setDialog] = useState<FamilyDialog>(null);
@@ -184,7 +231,7 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
 
   const space = spaces.find((s) => s.id === activeId) ?? spaces[0];
   const tasks = useTasks(space?.id);
-  const comments = useComments(space?.id);
+  const { comments, synced: commentsSynced } = useComments(space?.id);
   const seen = useSeen();
   const [focusId, setFocusId] = useState<string | null>(null);
   const clearFocus = useCallback(() => setFocusId(null), []);
@@ -225,7 +272,14 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
 
   // A quiet heads-up when someone comments while you're elsewhere in the app.
   const lastCount = useRef(0);
+  const countedSpace = useRef<string | undefined>(undefined);
   useEffect(() => {
+    // Catching up after opening the app or switching family isn't news.
+    if (!commentsSynced || countedSpace.current !== space?.id) {
+      countedSpace.current = commentsSynced ? space?.id : undefined;
+      lastCount.current = comments.length;
+      return;
+    }
     const newest = comments.at(-1);
     if (
       tab !== 'feed' &&
@@ -243,7 +297,7 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
     }
     lastCount.current = comments.length;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [comments.length]);
+  }, [comments.length, commentsSynced, space?.id]);
 
   useEffect(() => {
     if (!notice) return;
@@ -273,8 +327,8 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
   }
 
   const signOut = () => {
-    // Stop this device getting the previous person's notifications, but don't hold up signing out for long.
-    onSignOut(Promise.race([disablePush().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]));
+    // Finish saving, and stop this device getting the previous person's notifications, but don't hold up signing out for long.
+    onSignOut(Promise.race([Promise.all([savesDone(), disablePush().catch(() => {})]), new Promise((r) => setTimeout(r, 3000))]));
   };
 
   if (!meNamed || !space) return <div className="loading">{joining ? 'Joining your family…' : 'Loading…'}</div>;

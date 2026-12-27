@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CalendarClock, ChevronRight, Clock, Hourglass, ListTree, MessageSquare, Sparkles, Trash2, User } from 'lucide-react';
 import { callAi, createTask, deleteTask, updateTask, type Comment, type Me, type Space, type Task } from '../lib/data';
+import { forEachItem } from '../lib/bulk';
 import { markTaskSeen } from '../lib/seen';
 import { Subtasks } from './Subtasks';
 import { CommentThread } from './Comments';
@@ -103,21 +104,20 @@ export function TaskItem(props: Props) {
     if (!suggested) return;
     const keep = suggested.filter((s) => s.keep);
     setSuggested(null);
-    try {
-      for (const s of keep) {
-        await createTask(space, {
-          title: s.title,
-          parentId: task.id,
-          durationMin: s.durationMin,
-          assignee: task.assignee,
-          due: task.due,
-          priority: task.priority,
-          tags,
-        });
-      }
-    } catch (e) {
-      onError((e as Error).message);
-    }
+    const failed = await forEachItem(keep, (s) =>
+      createTask(space, {
+        title: s.title,
+        parentId: task.id,
+        durationMin: s.durationMin,
+        assignee: task.assignee,
+        due: task.due,
+        priority: task.priority,
+        tags,
+      }),
+    );
+    if (!failed.length) return;
+    setSuggested(failed);
+    onError("Some subtasks couldn't be added. Check your connection and try again.");
   }
 
   return (

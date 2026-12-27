@@ -85,12 +85,14 @@ export function CommentComposer({
     const body = text.trim();
     if (!body || sending) return;
     setSending(true);
+    // The comment shows in the thread right away, so empty the box; put the text back if it can't be sent.
+    setText('');
+    setCaret(0);
     try {
       await addComment(space, taskId, body, me.email, findMentions(body, members).filter((e) => e !== me.email));
-      setText('');
-      setCaret(0);
       onSent?.();
     } catch (e) {
+      setText((cur) => cur || body);
       onError(`Couldn't post comment: ${(e as Error).message}`);
     } finally {
       setSending(false);

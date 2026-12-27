@@ -3,6 +3,7 @@ import { quickParse } from '../lib/quickParse';
 import { callAi, createTask, type Space } from '../lib/data';
 import { listen, speechSupported, type Listening } from '../lib/speech';
 import { friendlyDue } from '../lib/dates';
+import { forEachItem } from '../lib/bulk';
 import { extractTags, uniqueTags } from '../lib/tags';
 import { DEFAULT_PRIORITY, type PriorityLevel } from '../lib/priority';
 import { defaultDue, resolveDue } from '../lib/due';
@@ -22,6 +23,8 @@ interface Parsed {
   keep: boolean;
 }
 
+const notAdded = (n: number) => `${n === 1 ? 'A task' : `${n} tasks`} couldn't be added. Check your connection and try again.`;
+
 export function Capture({ space, onError }: { space: Space; onError: (m: string) => void }) {
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
@@ -39,14 +42,14 @@ export function Capture({ space, onError }: { space: Space; onError: (m: string)
     setText('');
     const fallback = priority;
     setPriority(DEFAULT_PRIORITY);
-    try {
-      for (const line of lines) {
-        const { someday, ...q } = quickParse(line);
-        if (q.title) await createTask(space, { priority: fallback, ...q, due: resolveDue(q.due, someday) });
-      }
-    } catch (e) {
-      onError((e as Error).message);
-    }
+    const failed = await forEachItem(lines, async (line) => {
+      const { someday, ...q } = quickParse(line);
+      if (q.title) await createTask(space, { priority: fallback, ...q, due: resolveDue(q.due, someday) });
+    });
+    if (!failed.length) return;
+    // Put back what didn't save, so nothing has to be typed again.
+    setText((cur) => [...failed, cur].filter(Boolean).join('\n'));
+    onError(notAdded(failed.length));
   }
 
   async function aiParse() {
@@ -81,21 +84,20 @@ export function Capture({ space, onError }: { space: Space; onError: (m: string)
     setPreview(null);
     setText('');
     setPriority(DEFAULT_PRIORITY);
-    try {
-      for (const p of keep) {
-        await createTask(space, {
-          title: p.title,
-          due: p.due || undefined,
-          priority: p.priority || priority,
-          tags: p.tags?.length ? p.tags : undefined,
-          durationMin: p.durationMin || undefined,
-          notes: p.notes || undefined,
-          assignee: p.assignee || undefined,
-        });
-      }
-    } catch (e) {
-      onError((e as Error).message);
-    }
+    const failed = await forEachItem(keep, (p) =>
+      createTask(space, {
+        title: p.title,
+        due: p.due || undefined,
+        priority: p.priority || priority,
+        tags: p.tags?.length ? p.tags : undefined,
+        durationMin: p.durationMin || undefined,
+        notes: p.notes || undefined,
+        assignee: p.assignee || undefined,
+      }),
+    );
+    if (!failed.length) return;
+    setPreview((cur) => [...failed, ...(cur ?? [])]);
+    onError(notAdded(failed.length));
   }
 
   function toggleMic() {
