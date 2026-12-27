@@ -58,3 +58,7 @@ The buttons above the list switch what you see:
 
 - **Sort: urgency** (the default) weighs priority, how soon it's due, and how long it's been waiting. It's free and instant.
 - **Sort: AI rank** uses the order from **✨ Prioritize**, which asks AI to rank your open tasks and shows a short reason under each one.
+
+## Changes save in the background
+
+Ticking, editing, adding or deleting shows right away, even on a slow connection, and saves a moment later. If a change can't be saved, a message appears and it goes back to how it was. New tasks that didn't save return to the add box so you can try again. After making changes on a slow connection, give Tandem a few seconds before closing it.

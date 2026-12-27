@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Last updated: December 17, 2026*
+*Last updated: December 27, 2026*
 
 Tandem ([tandem.rosata-panchanan.com](https://tandem.rosata-panchanan.com)) is a shared to-do list for families. This policy explains what information Tandem collects, how it's used, and the choices you have. It applies to the Tandem website and the app you can install from it.
 
@@ -41,7 +41,7 @@ To deliver notifications to a device, we store the address your browser's push s
 
 ### Stored only on your device
 
-Your sign-in session, which family you last viewed, your planning settings, which comments you've already seen, and (temporarily) your Google Calendar access. This is kept in your browser's local storage. Tandem doesn't use advertising or tracking cookies.
+Your sign-in session, your name and email address, a copy of the families, tasks, comments and moments you've opened (so Tandem can show them quickly), which family you last viewed, your planning settings, which comments you've already seen, and (temporarily) your Google Calendar access. This is kept in your browser's local storage. Signing out removes the copy of your lists. Tandem doesn't use advertising or tracking cookies.
 
 ### Technical logs
 

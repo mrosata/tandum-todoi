@@ -11,13 +11,11 @@ export function undoPatch(task: Task, patch: BulkPatch): BulkPatch | null {
   return Object.fromEntries(keys.map((k) => [k, task[k] ?? null]));
 }
 
-/** Run a change on each item, a few at a time. Returns the items that failed. */
-export async function forEachLimited<T>(items: T[], run: (item: T) => Promise<unknown>, limit = 6): Promise<T[]> {
-  const failed: T[] = [];
-  for (let i = 0; i < items.length; i += limit) {
-    const batch = items.slice(i, i + limit);
-    const results = await Promise.allSettled(batch.map(run));
-    results.forEach((r, j) => r.status === 'rejected' && failed.push(batch[j]));
-  }
-  return failed;
+/**
+ * Run a change on every item at once, so they all show right away. Returns the items that failed.
+ * How many are sent to the server together is limited where they're saved (see live.ts).
+ */
+export async function forEachItem<T>(items: T[], run: (item: T) => Promise<unknown>): Promise<T[]> {
+  const results = await Promise.allSettled(items.map(run));
+  return items.filter((_, i) => results[i].status === 'rejected');
 }

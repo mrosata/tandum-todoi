@@ -2,6 +2,10 @@
 
 New features, newest first.
 
+## December 27, 2026
+
+- **Much faster, wherever you are.** Ticking, editing, adding and deleting tasks now shows right away and saves in the background. If something can't be saved, Tandem tells you and puts it back how it was. The app also opens straight to the lists you last saw on that device, then updates them. See [Priorities, tags & views](#organizing).
+
 ## December 25, 2026
 
 - **Change several tasks at once.** Press and hold a task (or tap **Select**), pick as many as you like, then set their date, priority or person, mark them done, or delete them together. There's an **Undo** if you change your mind. See [Priorities, tags & views](#organizing).
