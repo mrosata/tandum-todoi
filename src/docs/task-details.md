@@ -25,7 +25,7 @@ Notes save automatically when you click or tap outside the box. Tap the 🎙 at 
 
 Subtasks are small checklist items inside a task, such as the steps to plan a party. They don't clutter your main list. The task just shows a count like **2/5**.
 
-- Type in **Add a subtask** and press **Enter**.
+- Type in **Add a subtask** and press **Enter**. The cursor stays there so you can type the next one. Press **Enter** with nothing typed to move on to the notes.
 - Tick them off, tap one to rename it, or tap **×** to remove it.
 - **✨ Break into subtasks** asks AI to suggest the steps, with time estimates. You pick which to keep.
 

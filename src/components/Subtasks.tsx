@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { createTask, deleteTask, updateTask, type Space, type Task } from '../lib/data';
 
@@ -11,6 +11,7 @@ export function Subtasks({
   subtasks,
   space,
   email,
+  onDone,
   onError,
 }: {
   parent: Task;
@@ -18,9 +19,16 @@ export function Subtasks({
   space: Space;
   /** The signed-in person's email, recorded on anything they delete. */
   email: string;
+  /** Finished adding: Enter was pressed with nothing typed. */
+  onDone: () => void;
   onError: (m: string) => void;
 }) {
   const [draft, setDraft] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  // Each new subtask pushes the box down, so keep it in view while adding several.
+  useEffect(() => {
+    if (document.activeElement === input.current) input.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [subtasks.length]);
   const done = subtasks.filter((s) => s.done).length;
   const fail = (e: unknown) => onError((e as Error).message);
 
@@ -81,15 +89,18 @@ export function Subtasks({
         <li className="subtask-new">
           <Plus size={15} className="subtask-plus" />
           <input
+            ref={input}
             value={draft}
+            // Phones otherwise show a "Next" key here, which moves to the notes without sending an Enter.
+            enterKeyHint="enter"
             placeholder="Add a subtask"
             aria-label="New subtask"
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                void add();
-              }
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              if (draft.trim()) void add(); // the cursor stays here, ready for the next one
+              else onDone();
             }}
             onBlur={() => void add()}
           />

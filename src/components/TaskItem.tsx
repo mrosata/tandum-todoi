@@ -41,6 +41,7 @@ export function TaskItem(props: Props) {
   const selecting = selected != null;
   const open = expanded && !selecting;
   const press = useLongPress(() => !selecting && onPick(task.id));
+  const focusNotes = useRef<(() => void) | null>(null);
   const rowRef = useRef<HTMLLIElement>(null);
   const unread = comments.filter((c) => unreadIds.has(c.id)).length;
 
@@ -239,9 +240,9 @@ export function TaskItem(props: Props) {
           />
           <PriorityPicker value={task.priority} onChange={(p) => void save({ priority: p })} />
           <TagEditor tags={tags} suggestions={allTags} onChange={(next) => void save({ tags: next })} />
-          <Subtasks parent={task} subtasks={subtasks} space={space} email={me.email} onError={onError} />
+          <Subtasks parent={task} subtasks={subtasks} space={space} email={me.email} onDone={() => focusNotes.current?.()} onError={onError} />
           <Suspense fallback={<div className="notes notes-loading" />}>
-            <NotesEditor value={task.notes} onSave={saveNotes} onError={onError} />
+            <NotesEditor value={task.notes} onSave={saveNotes} onError={onError} focusRef={focusNotes} />
           </Suspense>
           <div className="fields">
             <label>

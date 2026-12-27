@@ -5,6 +5,7 @@ New features, newest first.
 ## December 27, 2026
 
 - **Much faster, wherever you are.** Ticking, editing, adding and deleting tasks now shows right away and saves in the background. If something can't be saved, Tandem tells you and puts it back how it was. The app also opens straight to the lists you last saw on that device, then updates them. See [Priorities, tags & views](#organizing).
+- **Add subtasks one after another.** Press **Enter** after each subtask and keep typing the next. Press it on an empty one to jump to the notes. See [Notes and subtasks](#task-details).
 
 ## December 25, 2026
 
