@@ -5,6 +5,7 @@ New features, newest first.
 ## December 28, 2026
 
 - **Choose your starting view.** The Tasks tab now opens on **All** instead of **Today**. To start on **Today** or **Mine** instead, go to **Settings → Tasks**. See [Priorities, tags & views](#organizing).
+- **Works through bad connections.** Changes you make offline are kept on your device and saved when you're back online, even if you close the app first. See [Priorities, tags & views](#organizing).
 
 ## December 27, 2026
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { inOrder, isSaving, LiveStore, savesDone, type Row, type Source } from './live';
+import { inOrder, isSaving, LiveStore, Refused, retryNow, savesDone, stuckSaves, type Row, type Source } from './live';
 
 interface T extends Row {
   title: string;
@@ -162,5 +162,39 @@ describe('inOrder', () => {
       ),
     );
     expect(most).toBe(12);
+  });
+});
+
+describe('keeping at it', () => {
+  it('retries a lost connection, holding back later changes to the same thing, until it works', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const log: string[] = [];
+    let online = false;
+    const save = (name: string) => async () => {
+      if (!online) throw new Error('offline');
+      log.push(name);
+    };
+    const a = inOrder(['k'], save('tick'), true);
+    const b = inOrder(['k'], save('untick'), true);
+    await tick();
+    expect(stuckSaves.getSnapshot()).toBe(1);
+    online = true;
+    retryNow();
+    await Promise.all([a, b]);
+    expect(log).toEqual(['tick', 'untick']);
+    expect(stuckSaves.getSnapshot()).toBe(0);
+  });
+  it('stops when the server refuses', async () => {
+    const run = vi.fn(async () => Promise.reject(new Refused('no')));
+    await expect(inOrder(['r'], run, true)).rejects.toThrow('no');
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+  it('gives up on a request that hangs, and sends it again', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let n = 0;
+    const p = inOrder(['h'], () => (++n === 1 ? new Promise<string>(() => {}) : Promise.resolve('saved')), true);
+    await vi.advanceTimersByTimeAsync(17_000);
+    await expect(p).resolves.toBe('saved');
   });
 });

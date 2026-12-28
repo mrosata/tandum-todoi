@@ -118,7 +118,7 @@ export function TaskItem(props: Props) {
     );
     if (!failed.length) return;
     setSuggested(failed);
-    onError("Some subtasks couldn't be added. Check your connection and try again.");
+    onError("Some subtasks couldn't be added. Try again.");
   }
 
   return (

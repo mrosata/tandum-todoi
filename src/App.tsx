@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Authenticator, useAuthenticator } from '@aws-amplify/ui-react';
 import { AuthPage } from './components/AuthPage';
 import { fetchUserAttributes, getCurrentUser, signOut as amplifySignOut } from 'aws-amplify/auth';
@@ -11,13 +11,15 @@ import {
   joinFamily,
   rememberedMe,
   rememberMe,
+  sendUnsent,
   setMyProfile,
   useComments,
   useSpaces,
   useTasks,
   type Me,
 } from './lib/data';
-import { isSaving, savesDone } from './lib/live';
+import { savesDone, stuckSaves } from './lib/live';
+import { clearOutbox } from './lib/outbox';
 import { memberName, parseProfiles } from './lib/people';
 import { CreateFamilyDialog, FamilySwitcher, InviteDialog, JoinFamilyDialog, type FamilyDialog } from './components/Family';
 import { ensureFeedBaseline, isUnread, useSeen } from './lib/seen';
@@ -106,6 +108,7 @@ function Gate() {
       .catch((e) => console.error('sign out', e))
       .finally(() => {
         forgetLocalData();
+        clearOutbox();
         location.assign('/');
       });
   };
@@ -175,14 +178,15 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
     };
   }, []);
 
-  // Changes show before they're saved, so on browsers that support it, warn before closing mid-save.
+  // Changes that hadn't been sent when the app was last closed: show them again, and send them.
+  const owner = me?.owner;
   useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => {
-      if (isSaving()) e.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, []);
+    if (!owner) return;
+    void sendUnsent(owner).then((refused) => {
+      if (refused) setError(`${refused === 1 ? 'A change' : `${refused} changes`} from last time couldn't be saved.`);
+    });
+  }, [owner]);
+  const stuck = useSyncExternalStore(stuckSaves.subscribe, stuckSaves.getSnapshot);
 
   const [dialog, setDialog] = useState<FamilyDialog>(null);
   const [joining, setJoining] = useState(() => !!localStorage.getItem(PENDING_JOIN_KEY));
@@ -327,6 +331,7 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
   }
 
   const signOut = () => {
+    if (stuck && !confirm(`${stuck === 1 ? "1 change hasn't" : `${stuck} changes haven't`} been saved yet and will be lost. Sign out anyway?`)) return;
     // Finish saving, and stop this device getting the previous person's notifications, but don't hold up signing out for long.
     onSignOut(Promise.race([Promise.all([savesDone(), disablePush().catch(() => {})]), new Promise((r) => setTimeout(r, 3000))]));
   };
@@ -351,6 +356,11 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
           onSignOut={signOut}
         />
       </header>
+      {stuck > 0 && (
+        <div className="stuck" role="status">
+          Waiting for a connection. {stuck === 1 ? '1 change' : `${stuck} changes`} will save when you're back online.
+        </div>
+      )}
 
       {dialog === 'invite' && <InviteDialog space={space} onClose={() => setDialog(null)} onError={setError} />}
       {dialog === 'create' && (

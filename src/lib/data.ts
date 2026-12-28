@@ -4,7 +4,8 @@ import { generateClient } from 'aws-amplify/data';
 import { Hub } from 'aws-amplify/utils';
 import type { Schema } from '../../amplify/data/resource';
 import { clearCache, readCache, removeCache, writeCache } from './cache';
-import { inOrder, LiveStore, type Change, type Row, type Snapshot, type Source } from './live';
+import { inOrder, LiveStore, Refused, retryNow, type Change, type Row, type Snapshot, type Source } from './live';
+import { note, settled, unsent, type Unsent } from './outbox';
 import { isoDate, weekdayName } from './dates';
 import { DEFAULT_PRIORITY } from './priority';
 import { htmlToText } from './richtext';
@@ -140,11 +141,12 @@ Hub.listen('api', ({ payload }) => {
   if (state === ConnectionState.ConnectionDisrupted || state === ConnectionState.ConnectionDisruptedPendingNetwork) dropped = true;
   else if (state === ConnectionState.Connected && dropped) {
     dropped = false;
+    retryNow();
     for (const s of stores.values()) if (s.active) void s.load();
   }
 });
 
-/** Forget everything kept on this device and in memory. Call when nobody is signed in. */
+/** Forget the lists kept on this device and in memory. Call when nobody is signed in. */
 export function forgetLocalData(): void {
   for (const s of stores.values()) s.close();
   stores.clear();
@@ -194,9 +196,18 @@ export function useMoments(spaceId: string): { moments: Moment[]; loaded: boolea
 
 /* ---------- saving ---------- */
 
+/** Fail on an error response, telling "the server said no" from "it never got there". */
+function check(errors?: { message: string; errorType?: string; path?: unknown }[]): void {
+  const e = errors?.[0];
+  if (!e) return;
+  // Errors from the server carry a type. Lost connections, and sign-ins that need renewing, don't count as a no.
+  const answered = !!e.errorType && e.errorType !== 'UnauthorizedException';
+  throw answered ? new Refused(e.message) : new Error(e.message);
+}
+
 /** The saved row from a response, as a list; nothing if the server didn't send it back. */
 function saved<T>({ data, errors }: { data: T | null; errors?: { message: string }[] }): T[] | undefined {
-  if (errors?.length) throw new Error(errors[0].message);
+  check(errors);
   return data ? [data] : undefined;
 }
 
@@ -207,30 +218,89 @@ const stamps = () => {
 };
 const membersOf = (space: Space) => (space.members ?? []).filter((m): m is string => !!m);
 
-/** Show changes in whichever open list has the row, and save. Without one, just save. */
-function changeRow<T extends Row>(model: ModelName, id: string, changes: Change<T>[], send: () => Promise<T[] | void>, keys = [id]) {
-  const run = () => inOrder(keys, send);
-  const s = storeHolding<T>(model, id);
-  return s ? s.change(changes, run) : run().then(() => {});
-}
-
 // Each delete runs a server function that makes several changes, so send at most three at a time.
 let nextLane = 0;
 const trashLane = () => `trash:${nextLane++ % 3}`;
 
-/** Moves rows to the trash. The server stamps them itself; this stamp only hides them until its version arrives. */
-function trashRows<T extends Row>(kind: 'task' | 'comment' | 'moment', model: ModelName, id: string, email: string, alsoHide: string[] = [], keys = [id]) {
-  const deletedAt = new Date().toISOString();
-  return changeRow<T>(
-    model,
-    id,
-    [id, ...alsoHide].map((x) => ({ id: x, patch: { deletedAt } as Partial<T> })),
-    async () => {
-      const { errors } = await client.mutations.softDelete({ kind, id, email });
-      if (errors?.length) throw new Error(errors[0].message);
-    },
-    [...keys, trashLane()],
-  );
+const storeOf = (model: Unsent['model'], spaceId: string) =>
+  (model === 'Task' ? taskStore(spaceId) : model === 'Comment' ? commentStore(spaceId) : momentStore(spaceId)) as unknown as LiveStore<Row>;
+
+/** Saves being sent by this copy of the app, so reopening a screen doesn't send them twice. */
+const sending = new Set<string>();
+
+/** Show a change, and send it until the server has it. It's already in the outbox, so closing the app doesn't lose it. */
+async function submit(e: Unsent): Promise<void> {
+  if (sending.has(e.id)) return;
+  sending.add(e.id);
+  const stamp = new Date(e.at).toISOString();
+  const input = { ...e.input, id: e.rowId };
+  let changes: Change<Row>[];
+  let keys = [e.rowId];
+  let send: () => Promise<Row[] | void>;
+  if (e.op === 'trash') {
+    const all = [e.rowId, ...(e.alsoHide ?? [])];
+    // The server stamps rows itself; this stamp only hides them until its version arrives.
+    changes = all.map((id) => ({ id, patch: { deletedAt: stamp } }));
+    // Wait for any of their changes still being saved, so nothing is left behind.
+    keys = [...all, trashLane()];
+    const kind = e.model.toLowerCase() as 'task' | 'comment' | 'moment';
+    send = async () => check((await client.mutations.softDelete({ kind, id: e.rowId, email: e.email ?? '' })).errors);
+  } else if (e.op === 'update') {
+    changes = [{ id: e.rowId, patch: e.input as Partial<Row> }];
+    send = async () => saved(await client.models.Task.update(input as Parameters<typeof client.models.Task.update>[0])) as Row[] | undefined;
+  } else {
+    // No updatedAt yet, so any version from the server replaces it.
+    changes = [{ add: { ...input, createdAt: stamp, updatedAt: '' } as Row }];
+    // Subtasks are listed in the order they were created, so save a task's subtasks one after another.
+    const parent = e.input?.parentId ?? e.input?.taskId;
+    if (typeof parent === 'string') keys.push(parent);
+    send = async () => {
+      const r =
+        e.model === 'Task'
+          ? await client.models.Task.create(input as unknown as Parameters<typeof client.models.Task.create>[0])
+          : await client.models.Comment.create(input as unknown as Parameters<typeof client.models.Comment.create>[0]);
+      // Already there: an earlier try worked, but its answer never arrived.
+      if (/conditional request failed/i.test(r.errors?.[0]?.message ?? '')) return;
+      return saved<Row>(r as { data: Row | null; errors?: { message: string }[] });
+    };
+  }
+  try {
+    await storeOf(e.model, e.spaceId).change(changes, () => inOrder(keys, send, true));
+    settled(e);
+  } catch (err) {
+    settled(e); // refused, so it would be refused next time too
+    throw err;
+  } finally {
+    sending.delete(e.id);
+  }
+}
+
+/** Send what was left over from last time. Resolves to how many the server refused. */
+export async function sendUnsent(owner: string): Promise<number> {
+  const results = await Promise.allSettled(unsent(owner).map(submit));
+  return results.filter((r) => r.status === 'rejected').length;
+}
+
+const currentOwner = () => rememberedMe()?.owner ?? '';
+
+/** The family whose open list has this row. */
+function spaceHolding(model: Unsent['model'], id: string): string {
+  for (const [key, s] of stores) if (key.startsWith(`${model}.`) && s.has(id)) return key.slice(model.length + 1);
+  throw new Error("That's no longer in your list.");
+}
+
+function trashRow(model: Unsent['model'], id: string, email: string, alsoHide: string[] = []): Promise<void> {
+  return submit(note({ owner: currentOwner(), op: 'trash', model, spaceId: spaceHolding(model, id), rowId: id, email, alsoHide }));
+}
+
+// Coming back to the app or the network: send what's waiting straight away. Leaving: save what's on screen.
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', retryNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') retryNow();
+    else for (const s of stores.values()) s.flush();
+  });
+  window.addEventListener('pagehide', () => stores.forEach((s) => s.flush()));
 }
 
 export interface MomentFields {
@@ -251,12 +321,14 @@ export function createMoment(space: Space, fields: MomentFields, authorEmail: st
 }
 
 export function updateMoment(id: string, fields: MomentFields): Promise<void> {
-  return changeRow<Moment>('Moment', id, [{ id, patch: fields }], async () => saved(await client.models.Moment.update({ id, ...fields })));
+  return momentStore(spaceHolding('Moment', id)).change([{ id, patch: fields }], () =>
+    inOrder([id], async () => saved(await client.models.Moment.update({ id, ...fields }))),
+  );
 }
 
 /** Moves a moment to the trash. Only an admin can bring it back. */
 export function deleteMoment(id: string, email: string): Promise<void> {
-  return trashRows<Moment>('moment', 'Moment', id, email);
+  return trashRow('Moment', id, email);
 }
 
 export async function addComment(
@@ -268,15 +340,13 @@ export async function addComment(
 ): Promise<void> {
   const text = body.trim().slice(0, 2000);
   if (!text) return;
-  const row = { id: newId(), spaceId: space.id, taskId, body: text, authorEmail, mentions, members: membersOf(space) };
-  await commentStore(space.id).change([{ add: { ...row, ...stamps() } as Comment }], () =>
-    inOrder([row.id, taskId], async () => saved(await client.models.Comment.create(row))),
-  );
+  const input = { spaceId: space.id, taskId, body: text, authorEmail, mentions, members: membersOf(space) };
+  await submit(note({ owner: currentOwner(), op: 'create', model: 'Comment', spaceId: space.id, rowId: newId(), input }));
 }
 
 /** Moves a comment to the trash. Only an admin can bring it back. */
 export function deleteComment(id: string, email: string): Promise<void> {
-  return trashRows<Comment>('comment', 'Comment', id, email);
+  return trashRow('Comment', id, email);
 }
 
 /** Saves the user's display name on a family so others see "Jess" rather than an email. */
@@ -339,26 +409,18 @@ export function displayName(email: string | null | undefined): string {
 }
 
 export function createTask(space: Space, fields: TaskPatch & { title: string }): Promise<void> {
-  const row = { priority: DEFAULT_PRIORITY, ...fields, id: newId(), spaceId: space.id, done: false, members: membersOf(space) };
-  // Subtasks are listed in the order they were created, so save a task's subtasks one after another.
-  const keys = row.parentId ? [row.id, row.parentId] : [row.id];
-  return taskStore(space.id).change([{ add: { ...row, ...stamps() } as Task }], () =>
-    inOrder(keys, async () => saved(await client.models.Task.create(row))),
-  );
+  const input = { priority: DEFAULT_PRIORITY, ...fields, spaceId: space.id, done: false, members: membersOf(space) };
+  return submit(note({ owner: currentOwner(), op: 'create', model: 'Task', spaceId: space.id, rowId: newId(), input }));
 }
 
-export function updateTask(id: string, patch: TaskPatch): Promise<void> {
-  return changeRow<Task>('Task', id, [{ id, patch: patch as Partial<Task> }], async () =>
-    saved(await client.models.Task.update({ id, ...patch })),
-  );
+export async function updateTask(id: string, patch: TaskPatch): Promise<void> {
+  await submit(note({ owner: currentOwner(), op: 'update', model: 'Task', spaceId: spaceHolding('Task', id), rowId: id, input: patch }));
 }
 
 /** Moves a task, with its subtasks and comments, to the trash. Only an admin can bring it back. */
 export function deleteTask(id: string, email: string): Promise<void> {
   const rows = storeHolding<Task>('Task', id)?.getSnapshot().rows ?? [];
-  const subtasks = rows.filter((t) => t.parentId === id).map((t) => t.id);
-  // Wait for any of their changes still being saved, so nothing is left behind.
-  return trashRows<Task>('task', 'Task', id, email, subtasks, [id, ...subtasks]);
+  return trashRow('Task', id, email, rows.filter((t) => t.parentId === id).map((t) => t.id));
 }
 
 export function newInviteCode(): string {

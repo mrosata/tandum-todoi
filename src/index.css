@@ -432,6 +432,15 @@ button.person.on { background: var(--primary); border-color: var(--primary); col
 .ask-form { display: flex; gap: 8px; position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); }
 
 /* ---------- Chrome ---------- */
+/* Changes that couldn't be sent yet. */
+.stuck {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--warn);
+  font-size: 14px;
+}
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(88px + env(safe-area-inset-bottom));
   background: var(--primary); color: var(--primary-ink); padding: 10px 16px; border-radius: 8px; max-width: 90vw; z-index: 30;

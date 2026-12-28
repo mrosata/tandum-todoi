@@ -23,7 +23,7 @@ interface Parsed {
   keep: boolean;
 }
 
-const notAdded = (n: number) => `${n === 1 ? 'A task' : `${n} tasks`} couldn't be added. Check your connection and try again.`;
+const notAdded = (n: number) => `${n === 1 ? 'A task' : `${n} tasks`} couldn't be added. Try again.`;
 
 export function Capture({ space, onError }: { space: Space; onError: (m: string) => void }) {
   const [text, setText] = useState('');
