@@ -434,7 +434,7 @@ button.person.on { background: var(--primary); border-color: var(--primary); col
 /* ---------- Chrome ---------- */
 /* Changes that couldn't be sent yet. */
 .stuck {
-  margin: 12px 16px 0;
+  margin: 0 0 12px;
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
