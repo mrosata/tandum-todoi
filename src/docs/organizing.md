@@ -63,4 +63,4 @@ The Tasks tab opens on **All**. To start on **Today** or **Mine**, go to **Setti
 
 ## Changes save in the background
 
-Ticking, editing, adding or deleting shows right away, even on a slow connection, and saves a moment later. If a change can't be saved, a message appears and it goes back to how it was. New tasks that didn't save return to the add box so you can try again. After making changes on a slow connection, give Tandem a few seconds before closing it.
+Ticking, editing, adding or deleting shows right away, even with no connection, and saves a moment later. With a bad connection, a note at the top says how many changes are waiting. They're kept on your device and sent when you're back online, even if you close Tandem in between: just open it again. If a change is refused, for example because someone removed that task, a message appears and it goes back to how it was.

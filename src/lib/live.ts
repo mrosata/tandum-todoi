@@ -198,8 +198,13 @@ export class LiveStore<T extends Row> {
     this.listeners.forEach((l) => l());
     if (!this.storage || this.closed) return;
     clearTimeout(this.saveTimer);
-    // Only what the server has confirmed is kept on the device.
-    this.saveTimer = setTimeout(() => this.storage?.write([...this.server.values()].filter((r) => !r.deletedAt)), PERSIST_DELAY);
+    this.saveTimer = setTimeout(() => this.flush(), PERSIST_DELAY);
+  }
+
+  /** Write to the device now. Only what the server has confirmed is kept there. */
+  flush() {
+    clearTimeout(this.saveTimer);
+    if (!this.closed) this.storage?.write([...this.server.values()].filter((r) => !r.deletedAt));
   }
 }
 
@@ -224,13 +229,77 @@ async function slot<R>(run: () => Promise<R>): Promise<R> {
   }
 }
 
+/** The server got the change and said no, so sending it again won't help. */
+export class Refused extends Error {}
+
+const TRY_FOR = 15_000;
+const sleepers = new Set<() => void>();
+const stuckListeners = new Set<() => void>();
+let stuck = 0;
+
+/** How many changes have failed to send at least once and are waiting to try again. */
+export const stuckSaves = {
+  subscribe: (l: () => void) => {
+    stuckListeners.add(l);
+    return () => void stuckListeners.delete(l);
+  },
+  getSnapshot: () => stuck,
+};
+function setStuck(by: number) {
+  stuck += by;
+  stuckListeners.forEach((l) => l());
+}
+
+/** Try waiting saves again now, e.g. when the connection comes back or the app is reopened. */
+export function retryNow(): void {
+  for (const wake of [...sleepers]) wake();
+}
+
+function pause(ms: number): Promise<void> {
+  return new Promise((done) => {
+    const wake = () => {
+      clearTimeout(timer);
+      sleepers.delete(wake);
+      done();
+    };
+    const timer = setTimeout(wake, ms);
+    sleepers.add(wake);
+  });
+}
+
+/** Keep trying until the server answers. A request that hangs (common after a phone wakes up) counts as failed. */
+async function untilAnswered<R>(run: () => Promise<R>): Promise<R> {
+  let waitingToRetry = false;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await slot(() =>
+          Promise.race([run(), new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error('No answer')), TRY_FOR)))]),
+        );
+      } catch (e) {
+        if (e instanceof Refused) throw e;
+        console.warn('save will be retried', e);
+        if (!waitingToRetry) setStuck(1);
+        waitingToRetry = true;
+      } finally {
+        clearTimeout(timer);
+      }
+      await pause(Math.min(1500 * 2 ** attempt, 30_000));
+    }
+  } finally {
+    if (waitingToRetry) setStuck(-1);
+  }
+}
+
 /**
  * Run a save after earlier saves that share any of its keys, so quick changes to the same task reach
- * the server in the order they were made. Unrelated saves run side by side.
+ * the server in the order they were made. Unrelated saves run side by side. With `keepTrying`, it only
+ * fails if the server refuses it.
  */
-export function inOrder<R>(keys: string[], run: () => Promise<R>): Promise<R> {
+export function inOrder<R>(keys: string[], run: () => Promise<R>, keepTrying = false): Promise<R> {
   const earlier = keys.flatMap((k) => tails.get(k) ?? []);
-  const result = Promise.all(earlier).then(() => slot(run));
+  const result = Promise.all(earlier).then(() => (keepTrying ? untilAnswered(run) : slot(run)));
   const settled: Promise<void> = result.then(
     () => {},
     () => {},
