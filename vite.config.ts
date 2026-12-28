@@ -27,6 +27,8 @@ export default defineConfig({
         background_color: '#f7f7f8',
         display: 'standalone',
         start_url: '/',
+        // Press and hold the app icon (Android and desktop).
+        shortcuts: [{ name: 'Add a task', url: '/?add=1', icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }] }],
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },

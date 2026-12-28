@@ -5,6 +5,8 @@ New features, newest first.
 ## December 28, 2026
 
 - **Choose your starting view.** The Tasks tab now opens on **All** instead of **Today**. To start on **Today** or **Mine** instead, go to **Settings → Tasks**. See [Priorities, tags & views](#organizing).
+- **Use Tandem from Claude.** Connect your Claude account to ask what's on your list, add to-dos and check them off. It's off until you set it up in **Settings → Connect Claude**. See [Connect Claude](#claude).
+- **Add a task from the app icon.** On Android, press and hold the Tandem icon and tap **Add a task**. See [Adding tasks](#adding-tasks).
 
 ## December 27, 2026
 

@@ -42,3 +42,7 @@ The small bars icon in the add box sets the priority for what you're about to ad
 ## Add by voice
 
 Tap the 🎙 microphone and talk. See [Voice input](#voice) for details.
+
+## From the app icon
+
+With Tandem installed on Android, press and hold its icon and tap **Add a task** to open it with the cursor ready in the add box.

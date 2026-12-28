@@ -9,6 +9,7 @@ import moments from './moments.md?raw';
 import voice from './voice.md?raw';
 import planning from './planning.md?raw';
 import ai from './ai.md?raw';
+import claude from './claude.md?raw';
 import privacy from './privacy.md?raw';
 import changelog from './changelog.md?raw';
 
@@ -37,6 +38,7 @@ export const PAGES: DocPage[] = [
   { slug: 'voice', title: 'Voice input', group: 'Together', md: voice },
   { slug: 'planning', title: 'Planning your week', group: 'Planning & AI', md: planning },
   { slug: 'ai', title: 'AI features', group: 'Planning & AI', md: ai },
+  { slug: 'claude', title: 'Connect Claude', group: 'Planning & AI', md: claude },
   { slug: 'privacy', title: 'Privacy & data', group: 'More', md: privacy },
   { slug: 'changelog', title: "What's new", group: 'More', md: changelog },
 ];

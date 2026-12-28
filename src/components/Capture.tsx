@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { quickParse } from '../lib/quickParse';
 import { callAi, createTask, type Space } from '../lib/data';
 import { listen, speechSupported, type Listening } from '../lib/speech';
@@ -27,6 +27,13 @@ const notAdded = (n: number) => `${n === 1 ? 'A task' : `${n} tasks`} couldn't b
 
 export function Capture({ space, onError }: { space: Space; onError: (m: string) => void }) {
   const [text, setText] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
+  // Opened from "Add a task" on the app icon or a widget (/?add=1): start with the cursor in the box.
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has('add')) return;
+    box.current?.focus();
+    history.replaceState(null, '', location.pathname);
+  }, []);
   const [listening, setListening] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [preview, setPreview] = useState<Parsed[] | null>(null);
@@ -124,6 +131,7 @@ export function Capture({ space, onError }: { space: Space; onError: (m: string)
           <Plus size={18} />
         </span>
         <textarea
+          ref={box}
           rows={multiline ? 4 : 1}
           value={text}
           placeholder={listening ? 'Listening… just talk' : 'Add a task…'}
