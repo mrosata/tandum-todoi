@@ -135,6 +135,18 @@ export function SettingsView({ me, space, spaces, settings, onSettings, onSwitch
       )}
 
       <div className="card">
+        <h3>Tasks (this device)</h3>
+        <label>
+          Open the Tasks tab on
+          <select value={settings.defaultView} onChange={(e) => set('defaultView', e.target.value as Settings['defaultView'])}>
+            <option value="all">All</option>
+            <option value="today">Today</option>
+            <option value="mine">Mine</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="card">
         <h3>Scheduling (this device)</h3>
         <div className="fields">
           <label>

@@ -386,6 +386,7 @@ function Shell({ onSignOut }: { onSignOut: (before: Promise<unknown>) => void })
               comments={comments}
               space={space}
               me={me2}
+              defaultView={settings.defaultView}
               focusId={focusId}
               onFocusHandled={clearFocus}
               onError={setError}

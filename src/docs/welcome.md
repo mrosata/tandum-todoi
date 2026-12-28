@@ -34,6 +34,6 @@ The tabs at the bottom take you around the app:
 - **Moments**: milestones, achievements, birthdays and notes worth looking back on.
 - **Plan**: fit your tasks into your calendar for the week.
 - **Ask**: ask questions about your list (uses AI).
-- **Settings**: your family, your name, notifications, and planning hours.
+- **Settings**: your family, your name, notifications, your starting view, and planning hours.
 
 The button at the top right, with your family's name and your picture, switches between families and lets you invite people.

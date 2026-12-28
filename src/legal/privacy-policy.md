@@ -41,7 +41,7 @@ To deliver notifications to a device, we store the address your browser's push s
 
 ### Stored only on your device
 
-Your sign-in session, your name and email address, a copy of the families, tasks, comments and moments you've opened (so Tandem can show them quickly), which family you last viewed, your planning settings, which comments you've already seen, and (temporarily) your Google Calendar access. This is kept in your browser's local storage. Signing out removes the copy of your lists. Tandem doesn't use advertising or tracking cookies.
+Your sign-in session, your name and email address, a copy of the families, tasks, comments and moments you've opened (so Tandem can show them quickly), which family you last viewed, your starting view and planning settings, which comments you've already seen, and (temporarily) your Google Calendar access. This is kept in your browser's local storage. Signing out removes the copy of your lists. Tandem doesn't use advertising or tracking cookies.
 
 ### Technical logs
 
