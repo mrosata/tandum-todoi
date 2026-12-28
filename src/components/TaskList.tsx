@@ -3,19 +3,19 @@ import { callAi, compactTask, updateTask, type Comment, type Me, type Space, typ
 import { isUnread, useSeen } from '../lib/seen';
 import { localScore } from '../lib/priority';
 import { daysUntil, isoDate } from '../lib/dates';
+import type { Settings, TaskView } from '../lib/settings';
 import { TaskItem } from './TaskItem';
 import { BulkBar } from './BulkBar';
 import { TagChip } from './Tags';
 import { ListChecks, Sparkles } from 'lucide-react';
 import { uniqueTags } from '../lib/tags';
 
-type Filter = 'today' | 'mine' | 'all' | 'done';
-
 interface Props {
   tasks: Task[];
   comments: Comment[];
   space: Space;
   me: Me;
+  defaultView: Settings['defaultView'];
   focusId: string | null;
   onFocusHandled: () => void;
   onError: (m: string) => void;
@@ -23,8 +23,8 @@ interface Props {
 
 const NO_COMMENTS: Comment[] = [];
 
-export function TaskList({ tasks, comments, space, me, focusId, onFocusHandled, onError }: Props) {
-  const [filter, setFilter] = useState<Filter>('today');
+export function TaskList({ tasks, comments, space, me, defaultView, focusId, onFocusHandled, onError }: Props) {
+  const [filter, setFilter] = useState<TaskView>(defaultView);
   const [order, setOrder] = useState<'smart' | 'ai'>('smart');
   const [aiBusy, setAiBusy] = useState(false);
   const [tag, setTag] = useState<string | null>(null);
@@ -142,7 +142,7 @@ export function TaskList({ tasks, comments, space, me, focusId, onFocusHandled, 
     <section>
       <div className="toolbar">
         <div className="segmented">
-          {(['today', 'mine', 'all', 'done'] as Filter[]).map((f) => (
+          {(['today', 'mine', 'all', 'done'] as TaskView[]).map((f) => (
             <button key={f} className={filter === f ? 'on' : ''} onClick={() => {
                 setFilter(f);
                 clearSelection();

@@ -11,4 +11,4 @@ This is the short version. The full, formal policy is at [Privacy Policy](/priva
 - **AI** only runs when you tap a ✨ button. See [AI features](#ai) for exactly what's sent.
 - **Voice** is transcribed by your browser. Tandem only receives the text. See [Voice input](#voice).
 - **A copy of your lists** (families, tasks, comments and moments you've opened) is kept on your device so Tandem opens quickly. Signing out removes it.
-- **Read markers** (what's new for you) and your planning settings are stored on your device only.
+- **Read markers** (what's new for you) and your starting view and planning settings are stored on your device only.

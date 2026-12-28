@@ -54,6 +54,8 @@ The buttons above the list switch what you see:
 - **All**: every open task.
 - **Done**: finished tasks, most recent first.
 
+The Tasks tab opens on **All**. To start on **Today** or **Mine**, go to **Settings → Tasks**. The choice is saved on that device only.
+
 ## Sorting
 
 - **Sort: urgency** (the default) weighs priority, how soon it's due, and how long it's been waiting. It's free and instant.

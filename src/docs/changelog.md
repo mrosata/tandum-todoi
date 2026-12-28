@@ -2,6 +2,10 @@
 
 New features, newest first.
 
+## December 28, 2026
+
+- **Choose your starting view.** The Tasks tab now opens on **All** instead of **Today**. To start on **Today** or **Mine** instead, go to **Settings → Tasks**. See [Priorities, tags & views](#organizing).
+
 ## December 27, 2026
 
 - **Much faster, wherever you are.** Ticking, editing, adding and deleting tasks now shows right away and saves in the background. If something can't be saved, Tandem tells you and puts it back how it was. The app also opens straight to the lists you last saw on that device, then updates them. See [Priorities, tags & views](#organizing).
