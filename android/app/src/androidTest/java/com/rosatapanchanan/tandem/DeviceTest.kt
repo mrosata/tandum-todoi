@@ -1,5 +1,6 @@
 package com.rosatapanchanan.tandem
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
@@ -85,7 +86,7 @@ class DeviceTest {
         server.dispatcher = serve(server)
         Api.site = "http://localhost:${server.port}"
         Store.signedOut(c)
-        shoot("signed-out")
+        shoot("signed-out", "Tap to sign in to Tandem")
         tasks += row("a", "Renew passports") { put("due", "${today.minusDays(3)}"); put("priority", 1) }
         tasks += row("b", "Order Enzo's birthday cake") { put("due", "$today") }
         tasks += row("c", "Book the dentist") { put("due", "${today.plusDays(1)}") }
@@ -105,7 +106,7 @@ class DeviceTest {
         Api.sync(c)
         assertEquals("Home", Store.state(c).value.family?.name)
         assertEquals(1, Store.state(c).value.families.size)
-        val texts = shoot("list")
+        val texts = shoot("list", "Renew passports")
         assertTrue(texts.toString(), "Renew passports" in texts && "Home · 5" in texts)
         assertFalse("A subtask" in texts || "In the trash" in texts)
 
@@ -116,7 +117,7 @@ class DeviceTest {
         assertTrue(shown.first { it.id == "b" }.done && shown.any { it.title == "Milk" })
         assertTrue(runCatching { Api.sync(c) }.isFailure)
         assertEquals("changes wait for a connection", 2, Store.state(c).value.pending.size)
-        shoot("offline")
+        shoot("offline", "Milk")
 
         offline = false
         Api.sync(c)
@@ -130,32 +131,35 @@ class DeviceTest {
         Store.signedOut(c)
     }
 
-    /** Draws the real widget, saves a picture, and returns the words on it. */
+    /** Puts the real widget on screen, waits for [expect], saves a picture, and returns the words on it. */
     @OptIn(ExperimentalGlanceRemoteViewsApi::class)
-    private suspend fun shoot(name: String): List<String> {
+    private suspend fun shoot(name: String, expect: String): List<String> {
         val views = TandemWidget().compose(c, size = DpSize(340.dp, 300.dp))
+        val screen = instrumentation.startActivitySync(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val d = c.resources.displayMetrics.density
+        val frame = FrameLayout(screen)
         val words = mutableListOf<String>()
-        instrumentation.runOnMainSync {
-            val d = c.resources.displayMetrics.density
-            val w = (340 * d).toInt()
-            val h = (300 * d).toInt()
-            val frame = FrameLayout(c)
-            frame.addView(views.apply(c, frame))
-            fun lay() {
-                frame.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
-                frame.layout(0, 0, w, h)
-            }
-            lay()
-            lay()
-            fun walk(v: View) {
-                if (v is TextView && v.text.isNotEmpty()) words += v.text.toString()
-                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
-            }
-            walk(frame)
-            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            frame.draw(Canvas(b))
-            File(c.getExternalFilesDir(null), "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        fun walk(v: View) {
+            if (v is TextView && v.text.isNotEmpty()) words += v.text.toString()
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
         }
+        instrumentation.runOnMainSync {
+            frame.addView(views.apply(screen, frame))
+            screen.addContentView(frame, ViewGroup.LayoutParams((340 * d).toInt(), (300 * d).toInt()))
+        }
+        // The list fills in a moment after the rest.
+        for (attempt in 1..50) {
+            Thread.sleep(100)
+            instrumentation.runOnMainSync { words.clear(); walk(frame) }
+            if (expect in words) break
+        }
+        instrumentation.runOnMainSync {
+            val b = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
+            frame.draw(Canvas(b).apply { drawColor(android.graphics.Color.LTGRAY) })
+            File(c.getExternalFilesDir(null), "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
+            screen.finish()
+        }
+        assertTrue("$name shows $words", expect in words)
         return words
     }
 }

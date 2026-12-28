@@ -25,4 +25,6 @@ adb pull /sdcard/Android/data/com.rosatapanchanan.tandem/files/. out || true
 adb shell am start -W -n com.rosatapanchanan.tandem/.MainActivity
 sleep 3
 adb exec-out screencap -p > out/app.png
+# Also in the log, for tools that can read it but not download files.
+for f in out/*.png; do echo "PICTURE $(basename "$f") $(base64 -w0 "$f")"; done
 grep -q '^OK (' /tmp/result.txt
