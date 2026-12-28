@@ -1,5 +1,6 @@
 import { defineBackend } from '@aws-amplify/backend';
-import { Stack } from 'aws-cdk-lib';
+import { Duration, Stack } from 'aws-cdk-lib';
+import { CfnUserPoolIdentityProvider, OAuthScope, UserPoolClient, UserPoolClientIdentityProvider, UserPoolDomain } from 'aws-cdk-lib/aws-cognito';
 import { Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { EventSourceMapping, StartingPosition } from 'aws-cdk-lib/aws-lambda';
 import { CfnDomain } from 'aws-cdk-lib/aws-amplify';
@@ -46,6 +47,41 @@ const mapping = new EventSourceMapping(stack, 'NotifyCommentMapping', {
   retryAttempts: 2,
 });
 mapping.node.addDependency(streamPolicy);
+
+// Android widget (android/): a sign-in client that can only return to that app. No secret, since anything
+// shipped in an app can be read out of it; PKCE protects the exchange instead.
+const { userPool } = backend.auth.resources;
+const signInDomain = userPool.node.findAll().find((c): c is UserPoolDomain => c instanceof UserPoolDomain);
+if (!signInDomain) throw new Error('The Android app needs the Cognito sign-in domain that Google sign-in sets up.');
+const androidClient = new UserPoolClient(Stack.of(userPool), 'AndroidClient', {
+  userPool,
+  generateSecret: false,
+  preventUserExistenceErrors: true,
+  supportedIdentityProviders: [UserPoolClientIdentityProvider.COGNITO, UserPoolClientIdentityProvider.GOOGLE],
+  oAuth: {
+    flows: { authorizationCodeGrant: true },
+    scopes: [OAuthScope.OPENID, OAuthScope.EMAIL],
+    callbackUrls: ['com.rosatapanchanan.tandem://signed-in'],
+  },
+  accessTokenValidity: Duration.hours(1),
+  idTokenValidity: Duration.hours(1),
+  // The widget asks people to sign in again after this long.
+  refreshTokenValidity: Duration.days(180),
+});
+// Google has to exist in the user pool before a client can offer it.
+for (const c of userPool.node.root.node.findAll()) {
+  if (c instanceof CfnUserPoolIdentityProvider) androidClient.node.addDependency(c);
+}
+// Public settings the app reads from /app-config.json (written by vite.config.ts).
+backend.addOutput({
+  custom: {
+    android: {
+      clientId: androidClient.userPoolClientId,
+      signInUrl: signInDomain.baseUrl(),
+      graphqlUrl: backend.data.resources.cfnResources.cfnGraphqlApi.attrGraphQlUrl,
+    },
+  },
+});
 
 // Custom domain for this environment (config/environments.ts). Only in Amplify's build, where
 // AWS_APP_ID/AWS_BRANCH are set, never in a local sandbox. With the Route 53 zone in this account,

@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { existsSync, readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -16,6 +17,15 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    {
+      // Public sign-in and API addresses for the Android app, so it needs no rebuild when they change.
+      name: 'app-config',
+      generateBundle() {
+        const file = 'amplify_outputs.json';
+        const android = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).custom?.android : undefined;
+        if (android) this.emitFile({ type: 'asset', fileName: 'app-config.json', source: JSON.stringify(android) });
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],

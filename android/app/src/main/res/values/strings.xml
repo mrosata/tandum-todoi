@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tandem Widget</string>
+    <string name="widget_name">Tandem to-dos</string>
+    <string name="widget_description">See, add and check off your family\'s to-dos</string>
+    <string name="add_title">Add a to-do</string>
+</resources>

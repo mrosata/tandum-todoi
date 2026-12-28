@@ -127,3 +127,8 @@ npm test                # scheduler, quick-add parser, prompt builder
 - Voice capture needs Chrome, Edge or Safari. Firefox doesn't support the Web Speech API, and the iOS home-screen app can be unreliable with it.
 - The Google connection lasts for the browser session (about 1 hour). The app asks you to connect again when it expires.
 - Scheduling preferences (work hours, days) are stored per device.
+
+## Android widget
+
+[`android/`](android/README.md) is a small native app with a home screen widget. It signs in through its own Cognito
+client (`amplify/backend.ts`) and calls AppSync directly, with the same access rules as the web app.
