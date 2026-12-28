@@ -1,18 +1,23 @@
 package com.rosatapanchanan.tandem
 
+import android.Manifest
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
+import android.os.Bundle
 import android.util.Base64
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CompoundButton
 import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
-import androidx.glance.appwidget.compose
+import androidx.glance.appwidget.updateAll
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -86,6 +91,7 @@ class DeviceTest {
         server.dispatcher = serve(server)
         Api.site = "http://localhost:${server.port}"
         Store.signedOut(c)
+        placeWidget()
         shoot("signed-out", "Tap to sign in to Tandem")
         tasks += row("a", "Renew passports") { put("due", "${today.minusDays(3)}"); put("priority", 1) }
         tasks += row("b", "Order Enzo's birthday cake") { put("due", "$today") }
@@ -104,6 +110,7 @@ class DeviceTest {
         assertFalse("sign-in must be encrypted", File(c.dataDir, "shared_prefs/tandem.xml").readText().contains(">r<"))
 
         Api.sync(c)
+        TandemWidget().updateAll(c)
         assertEquals("Home", Store.state(c).value.family?.name)
         assertEquals(1, Store.state(c).value.families.size)
         val texts = shoot("list", "Renew passports")
@@ -111,8 +118,12 @@ class DeviceTest {
         assertFalse("A subtask" in texts || "In the trash" in texts)
 
         offline = true
-        Actions.toggle(c, "b")
+        // Tap the box beside the cake, the second in the list.
+        val box = views().filterIsInstance<CompoundButton>()[1]
+        instrumentation.runOnMainSync { box.performClick() }
+        for (attempt in 1..50) if (Store.state(c).value.pending.isEmpty()) Thread.sleep(100)
         Actions.add(c, "Milk", null, false)
+        TandemWidget().updateAll(c)
         val shown = visible(Store.state(c).value.tasks, Store.state(c).value.pending, "f", today)
         assertTrue(shown.first { it.id == "b" }.done && shown.any { it.title == "Milk" })
         assertTrue(runCatching { Api.sync(c) }.isFailure)
@@ -131,34 +142,57 @@ class DeviceTest {
         Store.signedOut(c)
     }
 
-    /** Puts the real widget on screen, waits for [expect], saves a picture, and returns the words on it. */
-    @OptIn(ExperimentalGlanceRemoteViewsApi::class)
-    private suspend fun shoot(name: String, expect: String): List<String> {
-        val views = TandemWidget().compose(c, size = DpSize(340.dp, 300.dp))
-        val screen = instrumentation.startActivitySync(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    /* ---------- a stand-in home screen, holding the real widget ---------- */
+
+    private lateinit var screen: MainActivity
+    private lateinit var home: AppWidgetHostView
+
+    private fun placeWidget() {
+        screen = instrumentation.startActivitySync(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        instrumentation.uiAutomation.adoptShellPermissionIdentity(Manifest.permission.BIND_APPWIDGET)
         val d = c.resources.displayMetrics.density
-        val frame = FrameLayout(screen)
-        val words = mutableListOf<String>()
+        instrumentation.runOnMainSync {
+            val host = AppWidgetHost(c, 1)
+            val id = host.allocateAppWidgetId()
+            val widgets = AppWidgetManager.getInstance(c)
+            val size = Bundle().apply {
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 340)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 340)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 300)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 300)
+            }
+            assertTrue(widgets.bindAppWidgetIdIfAllowed(id, ComponentName(c, TandemWidgetReceiver::class.java), size))
+            home = host.createView(screen, id, widgets.getAppWidgetInfo(id))
+            host.startListening()
+            val at = FrameLayout.LayoutParams((340 * d).toInt(), (300 * d).toInt(), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = (60 * d).toInt() }
+            screen.addContentView(home, at)
+        }
+    }
+
+    private fun views(): List<View> {
+        val all = mutableListOf<View>()
         fun walk(v: View) {
-            if (v is TextView && v.text.isNotEmpty()) words += v.text.toString()
+            all += v
             if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
         }
-        instrumentation.runOnMainSync {
-            frame.addView(views.apply(screen, frame))
-            screen.addContentView(frame, ViewGroup.LayoutParams((340 * d).toInt(), (300 * d).toInt()))
+        instrumentation.runOnMainSync { walk(home) }
+        return all
+    }
+
+    private fun words() = views().filterIsInstance<TextView>().map { it.text.toString() }.filter { it.isNotEmpty() }
+
+    /** Waits for the widget to show [expect], and saves a picture of it. */
+    private fun shoot(name: String, expect: String): List<String> {
+        for (attempt in 1..100) {
+            if (expect in words()) break
+            Thread.sleep(200)
         }
-        // The list fills in a moment after the rest.
-        for (attempt in 1..50) {
-            Thread.sleep(100)
-            instrumentation.runOnMainSync { words.clear(); walk(frame) }
-            if (expect in words) break
-        }
         instrumentation.runOnMainSync {
-            val b = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
-            frame.draw(Canvas(b).apply { drawColor(android.graphics.Color.LTGRAY) })
+            val b = Bitmap.createBitmap(home.width, home.height, Bitmap.Config.ARGB_8888)
+            home.draw(Canvas(b).apply { drawColor(android.graphics.Color.LTGRAY) })
             File(c.getExternalFilesDir(null), "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
-            screen.finish()
         }
+        val words = words()
         assertTrue("$name shows $words", expect in words)
         return words
     }
