@@ -102,7 +102,7 @@ object Api {
         }
         val me = ownerId(accessToken(c))
         // Admins can read every family; keep to the ones this person is in.
-        val families = pages(c, LIST_SPACES, "listSpaces", JSONObject()).map(::familyOf).filter { me in it.members }.sortedBy { it.name.lowercase() }
+        val families = pages(c, LIST_SPACES, "listSpaces", JSONObject()).map(::familyOf).filter { isMember(it.members, me) }.sortedBy { it.name.lowercase() }
         val familyId = Store.state(c).value.familyId?.takeIf { id -> families.any { it.id == id } } ?: families.firstOrNull()?.id
         val tasks = if (familyId == null) emptyList() else {
             pages(c, LIST_TASKS, "listTaskBySpaceId", JSONObject().put("spaceId", familyId))

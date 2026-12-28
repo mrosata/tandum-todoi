@@ -49,5 +49,7 @@ class LogicTest {
         assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", challengeFor("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"))
         val body = Base64.getUrlEncoder().withoutPadding().encodeToString("""{"sub":"s","username":"u"}""".toByteArray())
         assertEquals("s::u", ownerId("h.$body.s"))
+        listOf("s::u", "u", "s").forEach { assertEquals(true, isMember(listOf("x::y", it), "s::u")) }
+        assertEquals(false, isMember(listOf("x::y", "su", ""), "s::u"))
     }
 }

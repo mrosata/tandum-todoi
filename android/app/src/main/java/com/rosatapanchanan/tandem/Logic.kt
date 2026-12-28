@@ -83,6 +83,9 @@ fun ownerId(accessToken: String): String {
     return "${claims.getString("sub")}::${claims.getString("username")}"
 }
 
+/** Whether [me] is in a member list. Some are stored as just the username or ID, so those count too. */
+fun isMember(members: List<String>, me: String): Boolean = members.any { it == me || it in me.split("::") }
+
 /* ---------- JSON ---------- */
 
 fun JSONObject.text(key: String): String? = if (isNull(key)) null else optString(key).ifEmpty { null }
