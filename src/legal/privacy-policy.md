@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Last updated: December 27, 2026*
+*Last updated: December 28, 2026*
 
 Tandem ([tandem.rosata-panchanan.com](https://tandem.rosata-panchanan.com)) is a shared to-do list for families. This policy explains what information Tandem collects, how it's used, and the choices you have. It applies to the Tandem website and the app you can install from it.
 
@@ -61,6 +61,10 @@ We don't use your information for advertising, we don't sell it, and we don't bu
 ## AI features
 
 AI runs only when you tap a button marked ✨ or ask a question on the **Ask** tab. The text that feature needs, such as the note you want turned into tasks, or a short summary of your tasks for **Prioritize** and **Ask**, is sent to Amazon Bedrock (Amazon Nova models) in the same AWS account that runs Tandem. AWS states that Bedrock doesn't use this content to train models. Comments, moments and Google Calendar data are never sent to AI models.
+
+## Claude (only if you choose to connect it)
+
+You can connect your own Claude account to Tandem. If you do, Claude can read your families' names and your open tasks (title, due date, priority, who it's assigned to, and how many subtasks are done), add tasks, and mark tasks done. Tandem sends this to Anthropic, the company that makes Claude, when you or something you set up in Claude asks for it. Anthropic handles it under its own terms and privacy policy. Notes, comments, moments and Google Calendar data are not shared. Tasks in a family can be read this way by any member who connects Claude. To stop, remove the Tandem connector in Claude.
 
 ## Google user data
 

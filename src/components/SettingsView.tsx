@@ -6,6 +6,7 @@ import { familyMembers } from '../lib/people';
 import { Avatar } from './Comments';
 import type { Settings } from '../lib/settings';
 import type { usePush } from '../lib/push';
+import { ConnectClaude } from './ConnectClaude';
 import { NotificationSettings } from './Notifications';
 
 interface Props {
@@ -109,6 +110,8 @@ export function SettingsView({ me, space, spaces, settings, onSettings, onSwitch
       </div>
 
       <NotificationSettings push={push} onError={onError} />
+
+      <ConnectClaude onError={onError} />
 
       <div className="card help-card">
         <BookOpen size={20} />
