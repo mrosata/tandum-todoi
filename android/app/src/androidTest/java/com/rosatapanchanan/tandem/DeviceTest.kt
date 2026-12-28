@@ -94,7 +94,7 @@ class DeviceTest {
         placeWidget()
         shoot("signed-out", "Tap to sign in to Tandem")
         tasks += row("a", "Renew passports") { put("due", "${today.minusDays(3)}"); put("priority", 1) }
-        tasks += row("b", "Order Enzo's birthday cake") { put("due", "$today") }
+        tasks += row("b", "Order the birthday cake") { put("due", "$today") }
         tasks += row("c", "Book the dentist") { put("due", "${today.plusDays(1)}") }
         tasks += row("d", "Send the holiday photos to everyone in both families once they're sorted") { put("due", "${today.plusDays(5)}") }
         tasks += row("e", "Buy batteries")
