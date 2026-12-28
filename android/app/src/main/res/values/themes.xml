@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#2F6F5E</color>
+    <style name="Theme.Tandem" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+    <style name="Theme.Tandem.Dialog" parent="android:Theme.DeviceDefault.Light.Dialog.MinWidth" />
+</resources>

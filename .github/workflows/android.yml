@@ -1,0 +1,19 @@
+name: Android
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - run: bash android/ci.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: android/out, if-no-files-found: ignore }
