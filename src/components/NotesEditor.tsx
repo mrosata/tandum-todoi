@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Placeholder } from '@tiptap/extensions';
@@ -52,9 +52,11 @@ interface Props {
   onSave: (html: string) => void;
   onError: (m: string) => void;
   placeholder?: string;
+  /** Set to a function that puts the cursor at the end of the notes, once the editor is ready. */
+  focusRef?: RefObject<(() => void) | null>;
 }
 
-export default function NotesEditor({ value, onSave, onError, placeholder = 'Add notes… use #tags, **bold**, - lists' }: Props) {
+export default function NotesEditor({ value, onSave, onError, placeholder = 'Add notes… use #tags, **bold**, - lists', focusRef }: Props) {
   // The last saved HTML, kept in refs so the blur handler never sees stale props.
   const [initial] = useState(() => toEditorHtml(value));
   const saved = useRef(initial);
@@ -81,6 +83,14 @@ export default function NotesEditor({ value, onSave, onError, placeholder = 'Add
       save.current(html);
     },
   });
+
+  useEffect(() => {
+    if (!focusRef || !editor) return;
+    focusRef.current = () => void editor.commands.focus('end');
+    return () => {
+      focusRef.current = null;
+    };
+  }, [editor, focusRef]);
 
   return (
     <div className="notes">
